@@ -32,6 +32,7 @@ pub(all) struct Report {
   witness : Int32
   masking : Int32
   minimum_proven : Bool
+  masking_proven : Bool
   missing : Int32
   inconclusive : Int32
   findings : Array[Finding]
@@ -67,7 +68,6 @@ pub fn analyze(s : Suite) -> Report? {
   let codes = Array::make(n, '?')
   let findings = []
   let mut unknown = 0
-  let mut smallest_gap = 17
   for mask in 0..<n {
     if index.get(mask) is Some(trial) {
       let measured = inspect_trial(s, trial, zero.base)
@@ -87,13 +87,11 @@ pub fn analyze(s : Suite) -> Report? {
         }
       }
     }
-    if codes[mask] == '?' && mask.popcnt() < smallest_gap {
-      smallest_gap = mask.popcnt()
-    }
   }
   let table = String::from_array(codes[:])
   let witness = min_witness(table)
   let masking = if witness > 0 { masking_case(table, witness) } else { -1 }
+  let gaps = proof_gaps(table)
   let missing = n - s.cases.length()
   let status = if witness == -2 {
     "invalid-control"
@@ -109,7 +107,14 @@ pub fn analyze(s : Suite) -> Report? {
     table,
     witness,
     masking,
-    minimum_proven: witness > 0 && smallest_gap >= witness.popcnt(),
+    minimum_proven: match gaps {
+      Some(g) => g.smaller_failures.is_empty()
+      None => false
+    },
+    masking_proven: match gaps {
+      Some(g) => masking > 0 && g.nearer_passes.is_empty()
+      None => false
+    },
     missing,
     inconclusive: unknown,
     findings,
