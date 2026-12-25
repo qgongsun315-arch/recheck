@@ -50,11 +50,18 @@ pub fn analyze(s : Suite) -> Report? {
     return None
   }
   let index : Map[Int32, Trial] = Map([])
+  // Reject accidental aliases on both sides, independent of the row order.
+  // Repeated input cannot tell us which independent edits were exercised.
+  let counts : Map[String, Int32] = Map([])
   for t in s.cases {
     if t.mask < 0 || t.mask >= n || index.contains(t.mask) {
       return None
     }
     index[t.mask] = t
+    if t.mask != 0 {
+      let key = t.incremental.input
+      counts[key] = counts.get(key).unwrap_or(0) + 1
+    }
   }
   guard index.get(0) is Some(zero) else { return None }
   let codes = Array::make(n, '?')
@@ -63,7 +70,12 @@ pub fn analyze(s : Suite) -> Report? {
   let mut smallest_gap = 17
   for mask in 0..<n {
     if index.get(mask) is Some(trial) {
-      let f = inspect_trial(s, trial, zero.base)
+      let measured = inspect_trial(s, trial, zero.base)
+      let f = if mask != 0 && counts[trial.incremental.input] > 1 {
+        { ..measured, status: "duplicate-input", }
+      } else {
+        measured
+      }
       findings.push(f)
       codes[mask] = match f.status {
         "match" => '='
