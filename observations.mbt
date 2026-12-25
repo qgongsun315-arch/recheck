@@ -43,10 +43,15 @@ pub(all) struct Finding {
 }
 
 ///|
+fn valid_key(key : String) -> Bool {
+  key.length() > 0 && key.trim().length() == key.length()
+}
+
+///|
 fn valid_names(names : Array[String]) -> Bool {
   let seen : Map[String, Bool] = Map([])
   for name in names {
-    if name == "" || seen.contains(name) {
+    if !valid_key(name) || seen.contains(name) {
       return false
     }
     seen[name] = true
@@ -70,7 +75,7 @@ fn valid_layout(s : Suite) -> Bool {
     return false
   }
   for v in s.abs_tol {
-    if !v.is_finite() || v < 0.0 {
+    if !v.is_finite() || v < 0.0 || v > 9007199254740991.0 {
       return false
     }
   }
@@ -106,9 +111,8 @@ fn inspect_trial(s : Suite, t : Trial, control : Observation) -> Finding {
   let a = t.clean_a
   let b = t.clean_b
   let x = t.incremental
-  if a.input == "" ||
-    a.context == "" ||
-    t.base.input == "" ||
+  if !valid_key(a.input) ||
+    !valid_key(t.base.input) ||
     a.input != b.input ||
     a.input != x.input ||
     t.base.input != control.input ||
@@ -117,7 +121,7 @@ fn inspect_trial(s : Suite, t : Trial, control : Observation) -> Finding {
     return { ..blank, status: "input-mismatch", }
   }
   for r in [a, b, x, t.base, control] {
-    if r.context != control.context {
+    if !valid_key(r.context) || r.context != control.context {
       return { ..blank, status: "context-mismatch", }
     }
     if r.exit_code != 0 {
@@ -129,6 +133,10 @@ fn inspect_trial(s : Suite, t : Trial, control : Observation) -> Finding {
     for v in r.values {
       if !v.is_finite() {
         return { ..blank, status: "nonfinite", }
+      }
+      // JSON numbers use binary64. Keep IDs and nanosecond stamps in states.
+      if v.abs() > 9007199254740991.0 {
+        return { ..blank, status: "unsafe-magnitude", }
       }
     }
   }
