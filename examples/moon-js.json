@@ -1,0 +1,172 @@
+{
+  "abs_tol": [
+    0
+  ],
+  "cases": [
+    {
+      "base": {
+        "context": "baf4cb696bc52a6f9dc6daf9ea129795e3cc6841af15cae59bd5bc3abe19800a",
+        "exit_code": 0,
+        "input": "f3683f336a927cbffa3d35c8fc1ad9b791520dbc3865af6d01012ea60362fd6e",
+        "states": [],
+        "values": [
+          1
+        ]
+      },
+      "clean_a": {
+        "context": "baf4cb696bc52a6f9dc6daf9ea129795e3cc6841af15cae59bd5bc3abe19800a",
+        "exit_code": 0,
+        "input": "f3683f336a927cbffa3d35c8fc1ad9b791520dbc3865af6d01012ea60362fd6e",
+        "states": [],
+        "values": [
+          1
+        ]
+      },
+      "clean_b": {
+        "context": "baf4cb696bc52a6f9dc6daf9ea129795e3cc6841af15cae59bd5bc3abe19800a",
+        "exit_code": 0,
+        "input": "f3683f336a927cbffa3d35c8fc1ad9b791520dbc3865af6d01012ea60362fd6e",
+        "states": [],
+        "values": [
+          1
+        ]
+      },
+      "incremental": {
+        "context": "baf4cb696bc52a6f9dc6daf9ea129795e3cc6841af15cae59bd5bc3abe19800a",
+        "exit_code": 0,
+        "input": "f3683f336a927cbffa3d35c8fc1ad9b791520dbc3865af6d01012ea60362fd6e",
+        "states": [],
+        "values": [
+          1
+        ]
+      },
+      "mask": 0
+    },
+    {
+      "base": {
+        "context": "baf4cb696bc52a6f9dc6daf9ea129795e3cc6841af15cae59bd5bc3abe19800a",
+        "exit_code": 0,
+        "input": "f3683f336a927cbffa3d35c8fc1ad9b791520dbc3865af6d01012ea60362fd6e",
+        "states": [],
+        "values": [
+          1
+        ]
+      },
+      "clean_a": {
+        "context": "baf4cb696bc52a6f9dc6daf9ea129795e3cc6841af15cae59bd5bc3abe19800a",
+        "exit_code": 0,
+        "input": "e8f6a263f771f06a7edc23ef8a201bc23fbe5ebc5c3d64bf0301764a0a4f39bf",
+        "states": [],
+        "values": [
+          2
+        ]
+      },
+      "clean_b": {
+        "context": "baf4cb696bc52a6f9dc6daf9ea129795e3cc6841af15cae59bd5bc3abe19800a",
+        "exit_code": 0,
+        "input": "e8f6a263f771f06a7edc23ef8a201bc23fbe5ebc5c3d64bf0301764a0a4f39bf",
+        "states": [],
+        "values": [
+          2
+        ]
+      },
+      "incremental": {
+        "context": "baf4cb696bc52a6f9dc6daf9ea129795e3cc6841af15cae59bd5bc3abe19800a",
+        "exit_code": 0,
+        "input": "e8f6a263f771f06a7edc23ef8a201bc23fbe5ebc5c3d64bf0301764a0a4f39bf",
+        "states": [],
+        "values": [
+          2
+        ]
+      },
+      "mask": 1
+    },
+    {
+      "base": {
+        "context": "baf4cb696bc52a6f9dc6daf9ea129795e3cc6841af15cae59bd5bc3abe19800a",
+        "exit_code": 0,
+        "input": "f3683f336a927cbffa3d35c8fc1ad9b791520dbc3865af6d01012ea60362fd6e",
+        "states": [],
+        "values": [
+          1
+        ]
+      },
+      "clean_a": {
+        "context": "baf4cb696bc52a6f9dc6daf9ea129795e3cc6841af15cae59bd5bc3abe19800a",
+        "exit_code": 0,
+        "input": "b1a93382820f42c8788d1df95a8dfea713d93ffc3354205e2fc2b61e3f60299c",
+        "states": [],
+        "values": [
+          1
+        ]
+      },
+      "clean_b": {
+        "context": "baf4cb696bc52a6f9dc6daf9ea129795e3cc6841af15cae59bd5bc3abe19800a",
+        "exit_code": 0,
+        "input": "b1a93382820f42c8788d1df95a8dfea713d93ffc3354205e2fc2b61e3f60299c",
+        "states": [],
+        "values": [
+          1
+        ]
+      },
+      "incremental": {
+        "context": "baf4cb696bc52a6f9dc6daf9ea129795e3cc6841af15cae59bd5bc3abe19800a",
+        "exit_code": 0,
+        "input": "b1a93382820f42c8788d1df95a8dfea713d93ffc3354205e2fc2b61e3f60299c",
+        "states": [],
+        "values": [
+          1
+        ]
+      },
+      "mask": 2
+    },
+    {
+      "base": {
+        "context": "baf4cb696bc52a6f9dc6daf9ea129795e3cc6841af15cae59bd5bc3abe19800a",
+        "exit_code": 0,
+        "input": "f3683f336a927cbffa3d35c8fc1ad9b791520dbc3865af6d01012ea60362fd6e",
+        "states": [],
+        "values": [
+          1
+        ]
+      },
+      "clean_a": {
+        "context": "baf4cb696bc52a6f9dc6daf9ea129795e3cc6841af15cae59bd5bc3abe19800a",
+        "exit_code": 0,
+        "input": "8fe860dc8100c670c13e92e0ba904493642c853224c3ec5b79a22604383d6fc8",
+        "states": [],
+        "values": [
+          2
+        ]
+      },
+      "clean_b": {
+        "context": "baf4cb696bc52a6f9dc6daf9ea129795e3cc6841af15cae59bd5bc3abe19800a",
+        "exit_code": 0,
+        "input": "8fe860dc8100c670c13e92e0ba904493642c853224c3ec5b79a22604383d6fc8",
+        "states": [],
+        "values": [
+          2
+        ]
+      },
+      "incremental": {
+        "context": "baf4cb696bc52a6f9dc6daf9ea129795e3cc6841af15cae59bd5bc3abe19800a",
+        "exit_code": 0,
+        "input": "8fe860dc8100c670c13e92e0ba904493642c853224c3ec5b79a22604383d6fc8",
+        "states": [],
+        "values": [
+          2
+        ]
+      },
+      "mask": 3
+    }
+  ],
+  "edits": [
+    "tie_break",
+    "caller_comment"
+  ],
+  "fields": [
+    "selected_mask"
+  ],
+  "samples": 1,
+  "schema": "recheck/v2"
+}
