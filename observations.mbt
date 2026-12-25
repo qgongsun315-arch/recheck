@@ -138,7 +138,11 @@ fn inspect_trial(s : Suite, t : Trial, control : Observation) -> Finding {
   if !compatible(t.base, control, s.abs_tol) ||
     (
       t.mask == 0 &&
-      (!compatible(a, control, s.abs_tol) || !compatible(b, control, s.abs_tol))
+      (
+        !compatible(a, control, s.abs_tol) ||
+        !compatible(b, control, s.abs_tol) ||
+        !compatible(x, control, s.abs_tol)
+      )
     ) {
     return { ..blank, status: "baseline-drift", }
   }
