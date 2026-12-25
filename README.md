@@ -6,6 +6,43 @@ A MoonBit library and CLI for checking incremental builds against two clean refe
 
 一次提交里两处改动一起测能过，单独改一处却仍在用旧值。Recheck 比较真实输出，列出最小失败组合、能掩盖该问题的额外改动，以及哪些结论还缺证据。
 
+[中文交互演示](https://qgongsun315-arch.github.io/recheck/?lang=zh) · [Interactive lab](https://qgongsun315-arch.github.io/recheck/?lang=en) · [Mooncakes 0.4.0](https://mooncakes.io/docs/qgongsun315-arch/recheck@0.4.0)
+
+In the browser, select A and then AB. Switch on “Test baseline and full edit only” to see why a passing combined build leaves the result inconclusive. Uploaded JSON is processed locally in the browser.
+
+## Install from Mooncakes
+
+From an existing MoonBit module, run
+
+```sh
+moon add qgongsun315-arch/recheck@0.4.0
+```
+
+Add the import to the consuming package’s `moon.pkg` (merge it with the existing import block if needed).
+
+```moonbit
+import {
+  "qgongsun315-arch/recheck" @rc,
+}
+```
+
+Save this as `check_pair.mbt` in the consuming package and run `moon test` there.
+
+```moonbit
+pub fn check_pair(table : String) -> (Int32, Int32) {
+  let witness = @rc.min_witness(table)
+  (witness, @rc.masking_case(table, witness))
+}
+
+test "a passing pair can hide a failure" {
+  let (witness, passing) = check_pair("=S==")
+  assert_eq(witness, 1)
+  assert_eq(passing, 3)
+}
+```
+
+For independent checks and feedback, see the [trial thread](https://github.com/qgongsun315-arch/recheck-repro/issues/1#issue-7261183927). Please share tool versions and sanitized observations only.
+
 ## Quick start
 
 Run from the repository root with [MoonBit](https://www.moonbitlang.com/download/) installed. CI pins moonc 1.0.0-rc3+59b6157b9.
