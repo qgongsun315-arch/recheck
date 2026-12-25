@@ -1,0 +1,21 @@
+import {spawnSync} from 'node:child_process';
+import {strict as assert} from 'node:assert';
+const run=(status,...args)=>{
+  const r=spawnSync(process.execPath,['cli.mjs',...args],{encoding:'utf8',timeout:15000});
+  assert.equal(r.status,status,r.stderr+r.stdout);
+  return r.stdout;
+};
+const stale='examples/python-time.json',fixed='examples/python-hash.json';
+assert.equal(JSON.parse(run(1,stale)).table,'=S==');
+assert.equal(JSON.parse(run(0,fixed)).table,'====');
+assert.match(run(1,'explain',stale),/witness \["separator"\] minimum_proven=true/);
+assert.match(run(1,'explain',stale),/passes after adding \["comment"\] masking_proven=true/);
+assert.match(run(0,'explain',fixed),/^match /);
+assert.match(run(2,'explain','package.json'),/invalid-evidence/);
+assert.equal(JSON.parse(run(0,'compare',stale,fixed)).status,'recovered');
+assert.equal(JSON.parse(run(1,'compare',fixed,stale)).status,'regression');
+assert.equal(JSON.parse(run(2,'compare',stale,'examples/java35.json')).status,'inconclusive');
+assert.deepEqual(JSON.parse(run(0,'plan','3','4')),[0,7,1,2]);
+run(2,'plan','17','4');
+run(2,'missing-file.json');
+console.log('PASS CLI regressions, explain mode, malformed inputs, plans and exit codes');
