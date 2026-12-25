@@ -1,0 +1,115 @@
+// Generated file, DON'T EDIT IT
+package "qgongsun315-arch/recheck"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn analyze(Suite) -> Report?
+
+pub fn budget_plan(Int32, Int32) -> String
+
+pub fn classify(String, String, String, String) -> String
+
+pub fn compare_runs(String, String) -> String
+
+pub fn contrast(Suite, Suite) -> Comparison
+
+pub fn frontier(String) -> Array[Counterexample]?
+
+pub fn frontier_json(String) -> String
+
+pub fn gaps_json(String) -> String
+
+pub fn masking_case(String, Int32) -> Int32
+
+pub fn min_witness(String) -> Int32
+
+pub fn plan(Int32, Int32) -> Array[Int32]
+
+pub fn proof_gaps(String) -> ProofGaps?
+
+pub fn review(String) -> String
+
+// Errors
+
+// Types and methods
+#derive(@json.ToJson)
+pub(all) struct Comparison {
+  status : String
+  reason : String
+  recovered : Array[Int32]
+  regressed : Array[Int32]
+  remaining : Array[Int32]
+  compared : Int32
+}
+
+#derive(@json.ToJson)
+pub(all) struct Counterexample {
+  mask : Int32
+  certified : Bool
+  nearest_pass : Int32
+}
+
+#derive(@json.ToJson)
+pub(all) struct Finding {
+  mask : Int32
+  status : String
+  changed : Array[Int32]
+  first : Int32
+  peak : Double
+  state_changed : Bool
+}
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct Observation {
+  input : String
+  context : String
+  exit_code : Int32
+  states : Array[String]
+  values : Array[Double]
+}
+
+#derive(@json.ToJson)
+pub(all) struct ProofGaps {
+  smaller_failures : Array[Int32]
+  nearer_passes : Array[Int32]
+}
+
+#derive(@json.ToJson)
+pub(all) struct Report {
+  status : String
+  table : String
+  witness : Int32
+  masking : Int32
+  minimum_proven : Bool
+  masking_proven : Bool
+  missing : Int32
+  inconclusive : Int32
+  findings : Array[Finding]
+  counterexamples : Array[Counterexample]
+}
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct Suite {
+  schema : String
+  edits : Array[String]
+  fields : Array[String]
+  samples : Int32
+  abs_tol : Array[Double]
+  cases : Array[Trial]
+}
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct Trial {
+  mask : Int32
+  base : Observation
+  incremental : Observation
+  clean_a : Observation
+  clean_b : Observation
+}
+
+// Type aliases
+
+// Traits

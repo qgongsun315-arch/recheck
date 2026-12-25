@@ -1,1 +1,8 @@
-{"name":"recheck-lab","private":true,"type":"module"}
+{
+  "name": "recheck-lab",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {"test": "node verify.mjs"}
+}
