@@ -1,0 +1,41 @@
+name: Verify Recheck
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  clean:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Install pinned MoonBit compiler and core
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          root="$RUNNER_TEMP/recheck-moon"
+          mkdir -p "$root/lib"
+          v='1.0.0-rc3%2B59b6157b9'
+          curl --proto '=https' --proto-redir '=https' --max-time 150 --retry 2 -fsSL "https://cli.moonbitlang.com/binaries/$v/moonbit-linux-x86_64.tar.gz" -o compiler.tar.gz
+          curl --proto '=https' --proto-redir '=https' --max-time 90 --retry 2 -fsSL "https://cli.moonbitlang.com/cores/core-$v.tar.gz" -o core.tar.gz
+          echo "578dae6dfa7abb5d2a3e7c5072457daeacfeb0ae025623a987a576d43cc10e74  compiler.tar.gz" | sha256sum -c -
+          echo "29b5deb23d0deee17dfac59f71a68e74df41d5c6fc3a94a8029a50404c88c5e8  core.tar.gz" | sha256sum -c -
+          tar -xzf compiler.tar.gz -C "$root"
+          tar -xzf core.tar.gz -C "$root/lib"
+          chmod +x "$root"/bin/* "$root/bin/internal/tcc"
+          export MOON_HOME="$root"
+          export PATH="$root/bin:$PATH"
+          moon version --all
+          moon -C "$root/lib/core" bundle --warn-list -a --all
+          moon -C "$root/lib/core" bundle --warn-list -a --target wasm-gc --quiet
+          echo "MOON_HOME=$root" >> "$GITHUB_ENV"
+          echo "$root/bin" >> "$GITHUB_PATH"
+      - name: Rebuild the checker and test archived and live observations
+        run: |
+          node --version
+          python3 --version
+          node verify.mjs
