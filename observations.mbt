@@ -1,0 +1,176 @@
+///|
+/// The input identity includes source bytes, not file dates. Context includes
+/// the toolchain, test fixture and runtime inputs, but never the output binary.
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct Observation {
+  input : String
+  context : String
+  exit_code : Int32
+  states : Array[String]
+  values : Array[Double]
+}
+
+///|
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct Trial {
+  mask : Int32
+  base : Observation
+  incremental : Observation
+  clean_a : Observation
+  clean_b : Observation
+}
+
+///|
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct Suite {
+  schema : String
+  edits : Array[String]
+  fields : Array[String]
+  samples : Int32
+  abs_tol : Array[Double]
+  cases : Array[Trial]
+}
+
+///|
+#derive(@json.ToJson)
+pub(all) struct Finding {
+  mask : Int32
+  status : String
+  changed : Array[Int32]
+  first : Int32
+  peak : Double
+  state_changed : Bool
+}
+
+///|
+fn valid_names(names : Array[String]) -> Bool {
+  let seen : Map[String, Bool] = Map([])
+  for name in names {
+    if name == "" || seen.contains(name) {
+      return false
+    }
+    seen[name] = true
+  }
+  true
+}
+
+///|
+fn valid_layout(s : Suite) -> Bool {
+  let n = s.fields.length()
+  if s.schema != "recheck/v2" ||
+    n < 1 ||
+    n > 512 ||
+    s.abs_tol.length() != n ||
+    s.samples < 1 ||
+    s.samples > 1000000 / n ||
+    s.edits.length() < 1 ||
+    s.edits.length() > 16 ||
+    !valid_names(s.edits) ||
+    !valid_names(s.fields) {
+    return false
+  }
+  for v in s.abs_tol {
+    if !v.is_finite() || v < 0.0 {
+      return false
+    }
+  }
+  true
+}
+
+///|
+fn compatible(a : Observation, b : Observation, tol : Array[Double]) -> Bool {
+  if a.states != b.states || a.values.length() != b.values.length() {
+    return false
+  }
+  for i, v in a.values {
+    if (v - b.values[i]).abs() > tol[i % tol.length()] {
+      return false
+    }
+  }
+  true
+}
+
+///|
+/// Both clean observations are checked. Closeness is not transitive.
+fn inspect_trial(s : Suite, t : Trial, control : Observation) -> Finding {
+  let n = s.fields.length()
+  let changed = Array::make(n, 0)
+  let blank = Finding::{
+    mask: t.mask,
+    status: "invalid",
+    changed,
+    first: -1,
+    peak: 0.0,
+    state_changed: false,
+  }
+  let a = t.clean_a
+  let b = t.clean_b
+  let x = t.incremental
+  if a.input == "" ||
+    a.context == "" ||
+    t.base.input == "" ||
+    a.input != b.input ||
+    a.input != x.input ||
+    t.base.input != control.input ||
+    (t.mask == 0 && a.input != control.input) ||
+    (t.mask != 0 && a.input == control.input) {
+    return { ..blank, status: "input-mismatch", }
+  }
+  for r in [a, b, x, t.base, control] {
+    if r.context != control.context {
+      return { ..blank, status: "context-mismatch", }
+    }
+    if r.exit_code != 0 {
+      return { ..blank, status: "execution-error", }
+    }
+    if r.values.length() != n * s.samples {
+      return { ..blank, status: "bad-shape", }
+    }
+    for v in r.values {
+      if !v.is_finite() {
+        return { ..blank, status: "nonfinite", }
+      }
+    }
+  }
+  if !compatible(a, b, s.abs_tol) {
+    return { ..blank, status: "unstable", }
+  }
+  if !compatible(t.base, control, s.abs_tol) ||
+    (
+      t.mask == 0 &&
+      (!compatible(a, control, s.abs_tol) || !compatible(b, control, s.abs_tol))
+    ) {
+    return { ..blank, status: "baseline-drift", }
+  }
+  let mut peak = 0.0
+  let mut first = -1
+  for i, v in x.values {
+    let da = (v - a.values[i]).abs()
+    let db = (v - b.values[i]).abs()
+    let delta = if da > db { da } else { db }
+    if !delta.is_finite() {
+      return { ..blank, status: "overflow", }
+    }
+    if delta > peak {
+      peak = delta
+    }
+    let column = i % n
+    if delta > s.abs_tol[column] {
+      changed[column] += 1
+      if first == -1 {
+        first = i
+      }
+    }
+  }
+  let state_changed = x.states != a.states
+  let status = if first == -1 && !state_changed {
+    "match"
+  } else if compatible(x, t.base, s.abs_tol) &&
+    !compatible(t.base, a, s.abs_tol) &&
+    !compatible(t.base, b, s.abs_tol) {
+    "stale-suspect"
+  } else {
+    "diverged"
+  }
+  { mask: t.mask, status, changed, first, peak, state_changed, }
+}
