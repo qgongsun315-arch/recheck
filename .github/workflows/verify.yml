@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2025, macos-15]
+        os: [ubuntu-24.04, windows-2025, macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 16
     env:
@@ -47,4 +47,18 @@ jobs:
       - name: Test debug builds and run the original verification suite
         run: node verify.mjs
       - name: Run PyPA packaging and Apache Commons Lang against this checkout
-        run: python -I reproduce.py --projects
+        run: python -I reproduce.py --projects --out runs/ci
+      - name: Show the sanitized receipt in the run summary
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -c "import json, os, pathlib; data = json.loads(pathlib.Path('runs/ci/receipt.json').read_text()); assert data['revision'] == os.environ['GITHUB_SHA']"
+          {
+            echo "### Recheck · $RUNNER_OS / $RUNNER_ARCH"
+            echo
+            echo 'CI replay of controlled edits in packaging and Commons Lang. This is an automated result.'
+            echo
+            echo '```json'
+            cat runs/ci/receipt.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
