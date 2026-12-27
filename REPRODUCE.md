@@ -22,15 +22,29 @@ Use `python3` instead of `python` on systems that require it. For a fixed review
 python -I reproduce.py --projects --out runs/first
 ```
 
+For all integrations in 0.5.0, replace `--projects` with `--all`. This adds the pinned doit wheel and the two-package MoonBit application. The expanded receipt uses `recheck-trial/v2`. It includes the first suggested probe and both direct file verdicts. The quick and original project commands retain the v1 format. Always report the actual revision. An older invitation using a fixed commit should be reproduced at that commit.
+
 The raw inputs and comparisons are in `runs/first/packaging/` and `runs/first/commons_lang/`. The compact summary is `runs/first/receipt.json`. Each case uses four observations, including two fresh references. The runner also repeats the original 32-observation local control. Individually generated compiler outputs stay in fresh system temporary directories. The tool never publishes anything.
 
-To run offline with previously obtained packages, provide both inputs:
+To run offline with previously obtained packages, supply all requested inputs:
 
 ```sh
 python -I reproduce.py --projects --wheel /path/to/packaging-26.3-py3-none-any.whl --jars /path/to/jars --out runs/offline
 ```
 
+For the extended offline run, also supply the [doit wheel](integration/doit/).
+
+```sh
+python -I reproduce.py --all --wheel /path/to/packaging-26.3-py3-none-any.whl --jars /path/to/jars --doit-wheel /path/to/doit-0.37.0-py3-none-any.whl --out runs/offline-all
+```
+
+Use an output path outside the checkout or inside the ignored `runs/` directory. Keep the checkout unchanged until the receipt is produced. A dirty checkout is marked `+changes`. The report intentionally omits user names and local paths.
+
 See [Python source and checks](integration/packaging/README.md) and [Java source and checks](integration/commons_lang/README.md) for the release URLs, required filenames, expected observations and limitations.
+
+## Test the release without relying on the registry
+
+Run `python -I verify-consumer.py` in a clean Git checkout with a native MoonBit distribution. This builds the archive, checks the manifest and imports the package from a second workspace member. `--from-source` exercises the tracked files on platforms without the native registry client. Neither method publishes anything.
 
 ## Return only what you choose
 
@@ -38,6 +52,6 @@ Reply on the [project's issue tracker](https://github.com/qgongsun315-arch/reche
 
 ## 中文速查
 
-在干净目录检出指定提交。先运行最上面的快速命令，核对第一个表只有 A 单改失败，修正后全部通过。若能安装 JDK，可跑完整模式，对照真实项目的受控实验。默认不上传回执，分享前先检查内容。
+在干净目录检出指定提交。先运行最上面的快速命令，核对第一个表只有 A 单改失败，修正后全部通过。若已安装 JDK 17 或更高版本，可使用 `python -I reproduce.py --all --out runs/full` 对照真实项目的受控实验。只想复现单价例子时，先执行 `moon build --target js`，再执行 `python -I integration/moon/replay.py --out runs/demo`，无需额外的网络下载。默认不上传回执，分享前先检查内容。
 
 欢迎在本仓库的复测邀请下说明你是亲自运行、在自己的 fork 上运行，还是只查看了示例。可以只说系统、版本和哪一步与预期不符。不需要上传原始工程。仓库自有 CI、其他机器的自动化结果、真人使用反馈分开记录。

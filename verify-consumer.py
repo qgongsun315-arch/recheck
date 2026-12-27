@@ -11,12 +11,8 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 MODULE = "qgongsun315-arch/recheck"
-PROBE = '''///|
-pub fn next_probe(table : String) -> Int32? {
-  guard @rc.recommend(table, 1) is Some(plan) && !plan.next.is_empty() else { return None }
-  Some(plan.next[0])
-}
-
+# Exercise the documented code verbatim, then cover API boundaries separately.
+EXTRA = '''
 ///|
 test "public API selects an earlier tied failure" {
   let plan = @rc.recommend("=?S=", 1).unwrap()
@@ -24,9 +20,6 @@ test "public API selects an earlier tied failure" {
   assert_eq(plan.next, [1])
   assert_false(plan.selection_proven)
   assert_eq(next_probe("=?S="), Some(1))
-  assert_true(next_probe("=S==") is None)
-  assert_eq(@rc.min_witness("=S=="), 1)
-  assert_eq(@rc.masking_case("=S==", 1), 3)
 }
 
 ///|
@@ -56,8 +49,10 @@ def make_consumer(dest, release):
     (dest / "moon.mod").write_text(
         'name = "trial/consumer"\nversion = "0.1.0"\nimport {\n  "' +
         MODULE + "@" + release + '",\n}\n', encoding="utf-8")
-    (dest / "moon.pkg").write_text('import {\n  "' + MODULE + '" @rc,\n}\n', encoding="utf-8")
-    (dest / "consumer.mbt").write_text(PROBE, encoding="utf-8")
+    blocks = re.findall(r"```moonbit\n(.*?)```", (ROOT / "README.md").read_text("utf-8"), re.S)
+    require(len(blocks) == 2, "Expected an import and a consumer in the README")
+    (dest / "moon.pkg").write_text(blocks[0], encoding="utf-8")
+    (dest / "consumer.mbt").write_text(blocks[1] + EXTRA, encoding="utf-8")
 
 
 def run(directory, *args):
@@ -114,7 +109,7 @@ def main():
     run(work, "moon", "work", "init", "library", "client")
     for backend in ("js", "wasm-gc"):
         res = run(work / "client", "moon", "test", ".", "--target", backend, "--deny-warn")
-        require(b"Total tests: 2, passed: 2, failed: 0." in res, "Expected both consumer checks")
+        require(b"Total tests: 3, passed: 3, failed: 0." in res, "Expected all three consumer checks")
     mode = "source" if args.from_source else "archive"
     print(f"PASS {MODULE}@{release}, {files} verified {mode} files, "
           "external module imported and tested on JS and Wasm GC")

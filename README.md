@@ -2,48 +2,63 @@
 
 [![Verify Recheck](https://github.com/qgongsun315-arch/recheck/actions/workflows/verify.yml/badge.svg)](https://github.com/qgongsun315-arch/recheck/actions/workflows/verify.yml)
 
-A MoonBit library and CLI for checking incremental builds against two clean references. It finds edits that leave stale output behind and extra edits that make the failure disappear.
+**Why does a second edit make the first bug disappear?** Recheck compares incremental builds with two separate clean builds. It finds a small failing edit set, identifies a passing superset that hides it, and tells you what to test next.
 
-一次提交里两处改动一起测能过，单独改一处却仍在用旧值。Recheck 比较真实输出，列出最小失败组合、能掩盖该问题的额外改动，以及哪些结论还缺证据。
+把单价从 100 改成 200，增量构建却还显示 100。加一行注释后，它又对了。Recheck 用 MoonBit 比较每次构建的输出，标出哪组改动出错、哪组让错误消失，以及哪些结果仍缺证据。
 
-[中文交互演示](https://qgongsun315-arch.github.io/recheck/?lang=zh) · [Interactive lab](https://qgongsun315-arch.github.io/recheck/?lang=en) · [Mooncakes 0.4.0](https://mooncakes.io/docs/qgongsun315-arch/recheck@0.4.0)
+[浏览器快检](https://qgongsun315-arch.github.io/recheck/try/) · [Interactive matrix](https://qgongsun315-arch.github.io/recheck/?lang=en) · [Mooncakes](https://mooncakes.io/docs/qgongsun315-arch/recheck) · [验收与报告](ACCEPTANCE.md)
 
-In the browser, select A and then AB. Switch on “Test baseline and full edit only” to see why a passing combined build leaves the result inconclusive. Uploaded JSON is processed locally in the browser.
+## Try a real build
 
-## Reproduce from a clean checkout · 一键复测
-
-Use MoonBit, Node.js 20+ and CPython 3.10+ from the root of a fresh clone. On Unix use `python3` if needed.
+Check out the source and use the repository root. Prerequisites are MoonBit, Node.js 20+ and CPython 3.10+. CI pins `moonc 1.0.0-rc3+59b6157b9`. On Unix use `python3` if needed. Choose a fresh output directory on each run.
 
 ```sh
-python -I reproduce.py
+moon build --target js
+python -I integration/moon/replay.py --out runs/demo
+node cli.mjs compare runs/demo/omitted.json runs/demo/declared.json
 ```
 
-The offline check rebuilds the JS target, tests a negative control and makes 32 fresh CPython observations. To run two upstream projects as well, install JDK 17+ and run:
+This runs a two-package MoonBit application **32 times**. The generator watches the caller. Initially it misses the price input. The corrected policy watches both. Nothing is downloaded by this example.
+
+| Edits | Old rule | Clean runs | Corrected rule |
+| --- | ---: | ---: | ---: |
+| None | 100 | 100, 100 | 100 |
+| A · change price | **100** | **200, 200** | 200 |
+| B · edit caller comment | 100 | 100, 100 | 100 |
+| A + B | 200 | 200, 200 | 200 |
+
+The table changes from `=S==` to `====`. The recovery is at mask 1. A clean A+B result alone would miss the failure. The deliberately incomplete rule belongs to the sample generator. [How the experiment works](integration/moon/README.md).
+
+### Decide what to run next
+
+Start with the two endpoints. The following views come from the same run. The first command returns exit 2 for incomplete evidence. The second returns exit 1 for an observed mismatch. Run them separately in a shell configured to stop on errors.
 
 ```sh
-python -I reproduce.py --projects --out runs/first
+node cli.mjs next runs/demo/endpoints.json 1
+node cli.mjs next runs/demo/one-more.json 1
 ```
 
-| Project | What changes | What Recheck should find |
-|---|---|---|
-| [PyPA packaging 26.3](integration/packaging/) | Change the separator in a real name-normalization function under a fixed timestamp. | A alone reads the old value. A second edit changes the source size and masks the problem. Checked-hash validation recovers A. |
-| [Apache Commons Lang 3.5 and 3.17.0](integration/commons_lang/) | Change a charset alias and selectively recompile a Java consumer. | Rebuilding the consumer recovers the stale 3.5 output. The 3.17.0 control passes. Cross-version comparisons remain inconclusive. |
+The first recommendation is `[1]`, A alone. Once A fails and AB passes, the selected pair is settled even though B is still unobserved. A recovery verdict still requires all rows. [Planner and streaming format](GUIDE.md).
 
-Both experiments modify only temporary copies of digest-pinned releases. These are controlled build scenarios, not reports of upstream defects. The scripts never install the upstream projects into your environment. [Reproduction steps, offline mode and anonymous feedback](REPRODUCE.md).
+### Check your own artifacts
 
-快速复测不需要下载外部项目。完整模式会取固定版本的上游文件，校验后在临时目录重建。默认不会上传任何结果。观察到“双改通过”仍要检查单改，否则会漏掉被掩盖的失败。
-
-## Install from Mooncakes
-
-The published 0.4.0 library remains available. The repository includes later validation fixes, CI and replay tools. Use the source checkout for this review.
-
-From an existing MoonBit module, run
+Save four separate output files from successful builds. Keep the baseline stable. Use the same edited source, probe, input and toolchain for the last three outputs. Start both clean builds in fresh directories.
 
 ```sh
-moon add qgongsun315-arch/recheck@0.4.0
+node cli.mjs files baseline.bin incremental.bin clean-a.bin clean-b.bin
 ```
 
-Add the import to the consuming package’s `moon.pkg` (merge it with the existing import block if needed).
+This reads bytes locally and reports the outcome without file paths or contents. It does not run the files or authenticate your build process. Compare deterministic outputs, such as normalized generated headers. For floating-point channels and multiple edits use [structured evidence](ACCEPTANCE.md).
+
+## Install the MoonBit library
+
+To use 0.5.0 from the registry after publication, run this in a separate module.
+
+```sh
+moon add qgongsun315-arch/recheck@0.5.0
+```
+
+Merge this import into the consumer's `moon.pkg`.
 
 ```moonbit
 import {
@@ -51,63 +66,48 @@ import {
 }
 ```
 
-Save this as `check_pair.mbt` in the consuming package and run `moon test` there.
+Save this as `check_pair.mbt` and run `moon test` in that package.
 
 ```moonbit
-pub fn check_pair(table : String) -> (Int32, Int32) {
-  let witness = @rc.min_witness(table)
-  (witness, @rc.masking_case(table, witness))
+pub fn next_probe(table : String) -> Int32? {
+  guard @rc.recommend(table, 1) is Some(plan) && !plan.next.is_empty() else { return None }
+  Some(plan.next[0])
 }
 
 test "a passing pair can hide a failure" {
-  let (witness, passing) = check_pair("=S==")
+  assert_eq(next_probe("=??="), Some(1))
+  let witness = @rc.min_witness("=S==")
   assert_eq(witness, 1)
-  assert_eq(passing, 3)
+  assert_eq(@rc.masking_case("=S==", witness), 3)
+  assert_true(next_probe("=S?=") is None)
 }
 ```
 
-For the current review see [reproduction and feedback](REPRODUCE.md). The [earlier trial thread](https://github.com/qgongsun315-arch/recheck-repro/issues/1) documents the separate prototype.
-
-## Quick start
-
-Run from the repository root with [MoonBit](https://www.moonbitlang.com/download/) installed. CI pins moonc 1.0.0-rc3+59b6157b9.
+## Reproduction and integration
 
 ```sh
-moon run cmd/example
-moon test
+python -I reproduce.py
+python -I reproduce.py --all --out runs/full
 ```
 
-The [example consumer](cmd/example/main.mbt) shows the same API another MoonBit package imports.
+The first command uses local tools and repeats 32 CPython observations. The second also runs all four integrations below. It needs JDK 17+ and network access or [pinned offline inputs](REPRODUCE.md). The original `--projects` option still runs just the two original upstream integrations plus the quick checks.
 
-```text
-partial: =S==, witness=1, masking=3
-control: ====
-comparison: recovered
-```
+| Integration | Controlled change | Observations |
+| --- | --- | ---: |
+| [PyPA packaging 26.3](integration/packaging/) | Same timestamp and size compared with checked-hash invalidation | 32 |
+| [Apache Commons Lang](integration/commons_lang/) | Inlined Java constant compared with a rebuilt consumer and a runtime lookup | 48 |
+| [doit 0.37.0](integration/doit/) | Two declared dependencies with a preserved timestamp and a forced execution control | 32 |
+| [MoonBit generator](integration/moon/) | Omitted price dependency compared with an explicit dependency | 32 |
 
-Table order is no edits, A, B, AB. A changes a constant, B touches the client. Seeing AB pass by itself misses the stale A build. A passing strict superset shows masking, not a permanent fix.
+These controlled examples exercise selected behavior. They do not establish defects or adoption by the upstream teams. The optional [browser page](https://qgongsun315-arch.github.io/recheck/try/) is pinned to the earlier 3d0db9d build. Use this checkout for the new input checks and CLI features.
 
-## Reproduce and inspect
+## Review the evidence
 
-Use Node.js 20+ for the CLI. The full suite also uses stock CPython 3.10+ and native compiler support. No npm or pip packages are needed.
-
-```sh
-node verify.mjs
-node cli.mjs plan 3 6
-node cli.mjs compare examples/python-time.json examples/python-hash.json
-```
-
-The following command **intentionally exits 1** for the stale Java sample.
-
-```sh
-node cli.mjs explain examples/java35.json
-```
-
-For a structured report, omit `explain`. A read-only CLI invocation never runs commands from the input. A zero exit indicates a complete pass or successful comparison. Exit 1 means a mismatch, regression or unresolved failure. Exit 2 means invalid, incomplete or incomparable evidence. A verified failure on an incomplete matrix still exits 1. Check coverage and proof flags before interpreting it.
-
-- [Acceptance checks and data contract](ACCEPTANCE.md)
-- [Seven sanitized cross-language datasets](examples/README.md)
-- [Independent reproduction kit](https://github.com/qgongsun315-arch/recheck-repro) for the earlier 0.3 checker. Its CI is separate from this source build.
+- [CLI commands, exit codes and practical limits](GUIDE.md)
+- [Test matrix, coverage and data contract](ACCEPTANCE.md)
+- [Seven archived examples](examples/README.md)
+- [Independent reproduction and voluntary reporting](REPRODUCE.md)
+- [Earlier 0.3 synthetic kit](https://github.com/qgongsun315-arch/recheck-repro)
 
 ## Limits and provenance
 
