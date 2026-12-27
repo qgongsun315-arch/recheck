@@ -81,12 +81,17 @@ def exercise(work, args):
     require("PASS 32 fresh observations" in live, "live cache control")
     receipt.update(example=bad["table"], control=good["table"], recovery=pair["recovered"],
                    blank_context=blank["status"], fresh_cache=32)
-    if args.projects:
-        for name, flags in [("packaging", ["--wheel", args.wheel] if args.wheel else []),
-                            ("commons_lang", ["--jars", args.jars] if args.jars else [])]:
+    if args.projects or args.all:
+        projects = [("packaging", ["--wheel", args.wheel] if args.wheel else []),
+                    ("commons_lang", ["--jars", args.jars] if args.jars else [])]
+        if args.all:
+            receipt["schema"] = "recheck-trial/v2"
+            projects += [("doit", ["--wheel", args.doit_wheel] if args.doit_wheel else []),
+                         ("moon", [])]
+        for name, flags in projects:
             dest = work / name
             output = run([sys.executable, "-I", f"integration/{name}/replay.py",
-                          "--out", dest, *flags], timeout=300)
+                          "--out", dest, *flags], timeout=600 if name == "moon" else 300)
             require("PASS " in output, name)
             report = json.loads((dest / "report.json").read_text(encoding="utf-8"))
             require(report["comparison"]["recovered"] == [1], "recovered mask")
@@ -94,6 +99,9 @@ def exercise(work, args):
                 require(re.fullmatch(r"[a-z0-9-]+", key) and
                         entry["sha256"] == digest(dest / (key + ".json")), "evidence digest")
             receipt[name] = {key: entry["review"]["table"] for key, entry in report["runs"].items()}
+            if name == "moon":
+                receipt["probe"] = report["probe"]["first"]["next"]
+                receipt["files"] = {k: v["artifacts"]["status"] for k, v in report["runs"].items()}
             print(output.strip().splitlines()[-1], flush=True)
     require(revision() == receipt["revision"], "working tree changed")
     return receipt
@@ -101,13 +109,19 @@ def exercise(work, args):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--projects", action="store_true", help="also run the pinned wheel and JDK cases")
+    p.add_argument("--projects", action="store_true", help="also run packaging and Commons Lang")
+    p.add_argument("--all", action="store_true", help="also run all projects, doit and MoonBit builds")
+    p.add_argument("--doit-wheel", type=Path, help="offline doit wheel for --all")
     p.add_argument("--wheel", type=Path, help="offline packaging wheel")
     p.add_argument("--jars", type=Path, help="offline directory with both sources JARs")
     p.add_argument("--out", type=Path, help="new output directory; never reused")
     a = p.parse_args()
-    if not a.projects and (a.wheel or a.jars):
-        p.error("--wheel and --jars require --projects")
+    if not (a.projects or a.all) and (a.wheel or a.jars):
+        p.error("--wheel and --jars require --projects or --all")
+    if a.doit_wheel and not a.all:
+        p.error("--doit-wheel requires --all")
+    if a.doit_wheel:
+        a.doit_wheel = a.doit_wheel.resolve()
     if a.wheel:
         a.wheel = a.wheel.resolve()
     if a.jars:
