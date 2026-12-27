@@ -124,7 +124,14 @@ pub fn analyze(s : Suite) -> Report? {
 
 ///|
 fn decode_suite(raw : String) -> Suite raise {
-  let v = @json.parse(raw[:], reject_duplicate_keys=true)
+  let v = @json.parse(
+    raw[:],
+    reject_duplicate_keys=true,
+    preserve_number_repr=true,
+  )
+  if !sound_numbers(v, false) {
+    fail("non-integral build metadata or a number outside the supported range")
+  }
   @json.from_json(v)
 }
 

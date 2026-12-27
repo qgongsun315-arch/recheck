@@ -48,7 +48,13 @@ fn valid_key(key : String) -> Bool {
   // become equal because a producer added whitespace or a byte-order mark.
   key.length() > 0 &&
   key
-  .trim_by(ch => ch.is_whitespace() || ch.is_control() || ch == '\u{FEFF}')
+  .trim_by(ch => {
+    ch.is_whitespace() ||
+    ch.is_control() ||
+    ch == '\u{FEFF}' ||
+    ch == '\u{200B}' ||
+    ch == '\u{2060}'
+  })
   .length() ==
   key.length()
 }
@@ -89,12 +95,30 @@ fn valid_layout(s : Suite) -> Bool {
 }
 
 ///|
+/// All operands are finite and bounded by 2^53 - 1. When the rounded
+/// subtraction lands on the tolerance, recover the sign of the residual
+/// using FastTwoSum in descending magnitude order. This compares the
+/// represented operands, not arbitrary-precision decimal inputs.
+fn outside(a : Double, b : Double, tolerance : Double) -> Bool {
+  let (hi, lo) = if a >= b { (a, b) } else { (b, a) }
+  let delta = hi - lo
+  if delta != tolerance {
+    return delta > tolerance
+  }
+  if hi.abs() >= lo.abs() {
+    hi - delta > lo
+  } else {
+    delta + lo < hi
+  }
+}
+
+///|
 fn compatible(a : Observation, b : Observation, tol : Array[Double]) -> Bool {
   if a.states != b.states || a.values.length() != b.values.length() {
     return false
   }
   for i, v in a.values {
-    if (v - b.values[i]).abs() > tol[i % tol.length()] {
+    if outside(v, b.values[i], tol[i % tol.length()]) {
       return false
     }
   }
@@ -166,14 +190,18 @@ fn inspect_trial(s : Suite, t : Trial, control : Observation) -> Finding {
     let da = (v - a.values[i]).abs()
     let db = (v - b.values[i]).abs()
     let delta = if da > db { da } else { db }
-    if !delta.is_finite() {
-      return { ..blank, status: "overflow", }
-    }
+    // Both inputs passed the finite and magnitude checks above. Their
+    // difference is at most 2 * (2^53 - 1) and cannot overflow binary64.
     if delta > peak {
       peak = delta
     }
     let column = i % n
-    if delta > s.abs_tol[column] {
+    let limit = s.abs_tol[column]
+    if delta > limit ||
+      (
+        delta == limit &&
+        (outside(v, a.values[i], limit) || outside(v, b.values[i], limit))
+      ) {
       changed[column] += 1
       if first == -1 {
         first = i
