@@ -69,3 +69,31 @@ test "zero-width separators cannot stand in for an environment" {
   }
   assert_true(valid_key("dev👨‍💻"))
 }
+
+///|
+test "reject absent number spellings, overflows and typed but invalid layouts" {
+  // A future parser change that drops lexical evidence must fail closed.
+  assert_false(sound_numbers(@json.parse("1"), true))
+  let raw = @json.to_json(complete()).stringify()
+  let overflow = raw.replace(old="\"values\":[0]", new="\"values\":[1e9999]")
+  assert_true(overflow != raw)
+  assert_eq(review(overflow), "{\"status\":\"invalid-evidence\"}")
+  let wrong = raw.replace(old="recheck/v2", new="recheck/unsupported")
+  assert_eq(review(wrong), "{\"status\":\"invalid-evidence\"}")
+}
+
+///|
+test "switching clean runs cannot change the maximum delta or verdict" {
+  for pair in [(1.0, 1.125), (1.125, 1.0)] {
+    let s = complete()
+    s.cases[1] = {
+      ..trial(1),
+      clean_a: obs(pair.0, "v1"),
+      clean_b: obs(pair.1, "v1"),
+      incremental: obs(0.875, "v1"),
+    }
+    let finding = analyze(s).unwrap().findings[1]
+    assert_eq(finding.peak, 0.25)
+    assert_eq(finding.status, "diverged")
+  }
+}
