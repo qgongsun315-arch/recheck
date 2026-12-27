@@ -3,11 +3,12 @@
 import { readFileSync, statSync } from 'node:fs';
 import { checkFiles } from './artifacts.mjs';
 import { reviewStream, compareStreams } from './streams.mjs';
-import { review, budget_plan, compare_runs, gaps_json, recommend_json } from './_build/js/debug/build/recheck.js';
+import { review, budget_plan, compare_runs, gaps_json, recommend_json, locate_json } from './_build/js/debug/build/recheck.js';
 const args = process.argv.slice(2);
 const usage = [
   'node cli.mjs [explain] FILE',
   'node cli.mjs compare BEFORE AFTER',
+  'node cli.mjs locate FILE MASK',
   'node cli.mjs plan EDITS BUDGET',
   'node cli.mjs next FILE [LIMIT]',
   'node cli.mjs files BASE INCREMENTAL CLEAN_A CLEAN_B',
@@ -43,6 +44,12 @@ function read(file) {
 try {
   if (args.length === 1 && args[0] === '--help') {
     console.log(usage);
+  } else if (args[0] === 'locate' && args.length === 3) {
+    if (!/^(0|[1-9][0-9]{0,4})$/.test(args[2]) || Number(args[2])>65535)
+      throw Error('Pass a decimal mask from 0 to 65535.');
+    const data=JSON.parse(locate_json(read(args[1]),Number(args[2])));
+    write(data, data.status === 'match' ? 0 :
+      data.status === 'mismatch' && data.comparison === 'incremental-vs-clean' ? 1 : 2);
   } else if (args[0] === 'files') {
     const data = checkFiles(args.slice(1));
     write(data, data.status === 'match' ? 0 :

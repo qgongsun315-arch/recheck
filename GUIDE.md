@@ -22,6 +22,18 @@ node cli.mjs files base.txt incremental.txt clean-a.txt clean-b.txt
 
 The CLI compares binary chunks of 64 KiB, with four buffers. It neither strips line endings nor interprets the contents. It checks file identity, size and timestamps before and after reading. These checks cannot guarantee a snapshot in the presence of concurrent writers. Compare immutable files. Copies of one build result do not provide independent references.
 
+## Locate the drift · 定位连续采样的偏差
+
+```sh
+node cli.mjs locate examples/telemetry.json 1
+```
+
+This synthetic two-channel example exits 1. Mask 1 has four hip samples outside tolerance. Its longest run starts at index 1 and lasts two samples. The knee differs at index 3. The hip peak is at index 2. State tags have two differences, starting at tag index 1. The CLI gives zero-based indices and the maximum absolute delta for each affected column. It omits raw state tags, field labels and absolute sample values.
+
+The `status` field describes the entire suite. `case_status` describes the selected mask. A disagreement between the two clean references switches the comparison to `clean-vs-clean`. Absent trials, failed preconditions and invalid controls cannot establish an incremental difference. The command returns 0 only for a passing suite, 1 for a mismatching suite with a valid selected trial, and 2 for unavailable comparisons.
+
+这是合成的两路关节数据，没有真机测量。按行展开数值，字段 0 是髋关节，字段 1 是膝关节。多个最长区间并列时取最早一个。若两次全量构建自己就不一致，先排查参考结果。状态标签的索引与采样帧号相互独立。
+
 ## Plan and adapt · 多次改动
 
 ```sh

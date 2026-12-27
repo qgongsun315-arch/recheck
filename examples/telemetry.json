@@ -1,0 +1,99 @@
+{
+  "schema": "recheck/v2",
+  "edits": [
+    "update"
+  ],
+  "fields": [
+    "hip",
+    "knee"
+  ],
+  "samples": 7,
+  "abs_tol": [
+    1,
+    0.5
+  ],
+  "cases": [
+    {
+      "mask": 0,
+      "base": {
+        "input": "before",
+        "context": "synthetic-motion-v1",
+        "exit_code": 0,
+        "states": [
+          "ready"
+        ],
+        "values": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      "incremental": {
+        "input": "before",
+        "context": "synthetic-motion-v1",
+        "exit_code": 0,
+        "states": [
+          "ready"
+        ],
+        "values": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      "clean_a": {
+        "input": "before",
+        "context": "synthetic-motion-v1",
+        "exit_code": 0,
+        "states": [
+          "ready"
+        ],
+        "values": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      "clean_b": {
+        "input": "before",
+        "context": "synthetic-motion-v1",
+        "exit_code": 0,
+        "states": [
+          "ready"
+        ],
+        "values": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      }
+    },
+    {
+      "mask": 1,
+      "base": {
+        "input": "before",
+        "context": "synthetic-motion-v1",
+        "exit_code": 0,
+        "states": [
+          "ready"
+        ],
+        "values": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      "incremental": {
+        "input": "after",
+        "context": "synthetic-motion-v1",
+        "exit_code": 0,
+        "states": [
+          "tracking",
+          "old",
+          "extra"
+        ],
+        "values": [10, 10, 12, 10.5, 13, 10, 10, 20, 8, 10, 8, 10, 10, 10]
+      },
+      "clean_a": {
+        "input": "after",
+        "context": "synthetic-motion-v1",
+        "exit_code": 0,
+        "states": [
+          "tracking",
+          "v2"
+        ],
+        "values": [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10]
+      },
+      "clean_b": {
+        "input": "after",
+        "context": "synthetic-motion-v1",
+        "exit_code": 0,
+        "states": [
+          "tracking",
+          "v2"
+        ],
+        "values": [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10]
+      }
+    }
+  ]
+}

@@ -50,6 +50,8 @@ node cli.mjs files baseline.bin incremental.bin clean-a.bin clean-b.bin
 
 This reads bytes locally and reports the outcome without file paths or contents. It does not run the files or authenticate your build process. Compare deterministic outputs, such as normalized generated headers. For floating-point channels and multiple edits use [structured evidence](ACCEPTANCE.md).
 
+For multiple samples, `node cli.mjs locate examples/telemetry.json 1` reports the first deviation, longest consecutive run and peak sample in each affected channel. This synthetic fixture intentionally returns exit 1. [Read the result](GUIDE.md).
+
 ## Install the MoonBit library
 
 To use 0.5.0 from the registry after publication, run this in a separate module.

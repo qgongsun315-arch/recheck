@@ -44,4 +44,13 @@ assert.deepEqual(JSON.parse(run(0,'next',fixed)).next,[]);
 assert.equal(JSON.parse(run(2,'next','package.json')).status,'invalid-evidence');
 for (const size of ['-1','0','1.5','65537']) run(2,'next',partial,size);
 assert.match(run(0,'--help'),/next FILE/);
+const located=JSON.parse(run(1,'locate','examples/telemetry.json','1'));
+assert.deepEqual(located.fields.map(f=>[f.field,f.first_sample,f.samples_outside,f.longest_start,
+  f.longest_length,f.peak_sample,f.peak_abs]),[[0,1,4,1,2,2,3],[1,3,1,3,1,3,10]]);
+assert.equal(located.changed_states,2);
+assert.equal(located.first_state,1);
+assert.equal(JSON.parse(run(0,'locate',fixed,'1')).status,'match');
+assert.equal(JSON.parse(run(2,'locate',unstable,'3')).comparison,'none');
+assert.equal(JSON.parse(run(2,'locate',partial,'1')).case_status,'missing');
+for(const id of ['01','-1','0x10','65536','2.5']) run(2,'locate',fixed,id);
 console.log('PASS CLI regressions, explain mode, malformed inputs, plans and exit codes');

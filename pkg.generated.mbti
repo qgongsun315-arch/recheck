@@ -34,6 +34,10 @@ pub fn frontier_json(String) -> String
 
 pub fn gaps_json(String) -> String
 
+pub fn locate(Suite, Int32) -> Location?
+
+pub fn locate_json(String, Int32) -> String
+
 pub fn masking_case(String, Int32) -> Int32
 
 pub fn min_witness(String) -> Int32
@@ -73,6 +77,18 @@ pub(all) struct Counterexample {
 }
 
 #derive(@json.ToJson)
+pub(all) struct FieldDrift {
+  field : Int32
+  samples_outside : Int32
+  first_sample : Int32
+  last_sample : Int32
+  longest_start : Int32
+  longest_length : Int32
+  peak_sample : Int32
+  peak_abs : Double
+}
+
+#derive(@json.ToJson)
 pub(all) struct Finding {
   mask : Int32
   status : String
@@ -80,6 +96,17 @@ pub(all) struct Finding {
   first : Int32
   peak : Double
   state_changed : Bool
+}
+
+#derive(@json.ToJson)
+pub(all) struct Location {
+  status : String
+  mask : Int32
+  case_status : String
+  comparison : String
+  fields : Array[FieldDrift]
+  changed_states : Int32
+  first_state : Int32
 }
 
 #derive(@json.FromJson, @json.ToJson)
