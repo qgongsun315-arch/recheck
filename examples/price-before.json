@@ -1,0 +1,265 @@
+{
+  "schema": "recheck/v2",
+  "edits": [
+    "price",
+    "rebuild",
+    "cap"
+  ],
+  "fields": [
+    "price"
+  ],
+  "samples": 1,
+  "abs_tol": [
+    0
+  ],
+  "cases": [
+    {
+      "mask": 0,
+      "base": {
+        "input": "snapshot-0",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [100],
+        "exit_code": 0
+      },
+      "incremental": {
+        "input": "snapshot-0",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [100],
+        "exit_code": 0
+      },
+      "clean_a": {
+        "input": "snapshot-0",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [100],
+        "exit_code": 0
+      },
+      "clean_b": {
+        "input": "snapshot-0",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [100],
+        "exit_code": 0
+      }
+    },
+    {
+      "mask": 1,
+      "base": {
+        "input": "snapshot-0",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [100],
+        "exit_code": 0
+      },
+      "incremental": {
+        "input": "snapshot-1",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [100],
+        "exit_code": 0
+      },
+      "clean_a": {
+        "input": "snapshot-1",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [200],
+        "exit_code": 0
+      },
+      "clean_b": {
+        "input": "snapshot-1",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [200],
+        "exit_code": 0
+      }
+    },
+    {
+      "mask": 2,
+      "base": {
+        "input": "snapshot-0",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [100],
+        "exit_code": 0
+      },
+      "incremental": {
+        "input": "snapshot-2",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [100],
+        "exit_code": 0
+      },
+      "clean_a": {
+        "input": "snapshot-2",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [100],
+        "exit_code": 0
+      },
+      "clean_b": {
+        "input": "snapshot-2",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [100],
+        "exit_code": 0
+      }
+    },
+    {
+      "mask": 3,
+      "base": {
+        "input": "snapshot-0",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [100],
+        "exit_code": 0
+      },
+      "incremental": {
+        "input": "snapshot-3",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [200],
+        "exit_code": 0
+      },
+      "clean_a": {
+        "input": "snapshot-3",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [200],
+        "exit_code": 0
+      },
+      "clean_b": {
+        "input": "snapshot-3",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [200],
+        "exit_code": 0
+      }
+    },
+    {
+      "mask": 4,
+      "base": {
+        "input": "snapshot-0",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [100],
+        "exit_code": 0
+      },
+      "incremental": {
+        "input": "snapshot-4",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [100],
+        "exit_code": 0
+      },
+      "clean_a": {
+        "input": "snapshot-4",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [100],
+        "exit_code": 0
+      },
+      "clean_b": {
+        "input": "snapshot-4",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [100],
+        "exit_code": 0
+      }
+    },
+    {
+      "mask": 5,
+      "base": {
+        "input": "snapshot-0",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [100],
+        "exit_code": 0
+      },
+      "incremental": {
+        "input": "snapshot-5",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [100],
+        "exit_code": 0
+      },
+      "clean_a": {
+        "input": "snapshot-5",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [100],
+        "exit_code": 0
+      },
+      "clean_b": {
+        "input": "snapshot-5",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [100],
+        "exit_code": 0
+      }
+    },
+    {
+      "mask": 6,
+      "base": {
+        "input": "snapshot-0",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [100],
+        "exit_code": 0
+      },
+      "incremental": {
+        "input": "snapshot-6",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [100],
+        "exit_code": 0
+      },
+      "clean_a": {
+        "input": "snapshot-6",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [100],
+        "exit_code": 0
+      },
+      "clean_b": {
+        "input": "snapshot-6",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [100],
+        "exit_code": 0
+      }
+    },
+    {
+      "mask": 7,
+      "base": {
+        "input": "snapshot-0",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [100],
+        "exit_code": 0
+      },
+      "incremental": {
+        "input": "snapshot-7",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [100],
+        "exit_code": 0
+      },
+      "clean_a": {
+        "input": "snapshot-7",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [100],
+        "exit_code": 0
+      },
+      "clean_b": {
+        "input": "snapshot-7",
+        "context": "synthetic-price-v1",
+        "states": [],
+        "values": [100],
+        "exit_code": 0
+      }
+    }
+  ]
+}

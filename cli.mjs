@@ -5,7 +5,10 @@ import { checkFiles } from './artifacts.mjs';
 import { reviewStream, compareStreams } from './streams.mjs';
 import { review, budget_plan, compare_runs, gaps_json, recommend_json, locate_json, effects_json, profile_json } from './_build/js/debug/build/recheck.js';
 const args = process.argv.slice(2);
+const VERSION = '0.6.0';
 const usage = [
+  'node cli.mjs demo',
+  'node cli.mjs --version',
   'node cli.mjs [explain] FILE',
   'node cli.mjs compare BEFORE AFTER',
   'node cli.mjs effects FILE',
@@ -16,7 +19,36 @@ const usage = [
   'node cli.mjs files BASE INCREMENTAL CLEAN_A CLEAN_B',
   'node cli.mjs stream FILE.jsonl [LIMIT]',
   'node cli.mjs compare-stream BEFORE.jsonl AFTER.jsonl',
-].join('\n');
+].join('\n').replaceAll('cli.mjs', import.meta.url.endsWith('/recheck.mjs') ? 'recheck.mjs' : 'cli.mjs');
+
+// Synthetic observations for a self-contained first run. Fixture parity is
+// tested in the release packer. The example reads no build or user files.
+function demo() {
+  const point=(mask,price)=>({input:'snapshot-'+mask,context:'synthetic-price-v1',
+    states:[],values:[price],exit_code:0});
+  const data={schema:'recheck/v2',edits:['price','rebuild','cap'],fields:['price'],
+    samples:1,abs_tol:[0],cases:[]};
+  for(let mask=0;mask<8;mask++) {
+    const expected=(mask&1) && !(mask&4)?200:100;
+    data.cases.push({mask,base:point(0,100),incremental:point(mask,mask===1?100:expected),
+      clean_a:point(mask,expected),clean_b:point(mask,expected)});
+  }
+  const raw=JSON.stringify(data);
+  const evidence=JSON.parse(effects_json(raw));
+  data.cases[1].incremental.values=[200];
+  const repair=JSON.parse(compare_runs(raw,JSON.stringify(data)));
+  if (evidence.table!=='=S======' || evidence.edits[1].stable_target!==1 ||
+      evidence.edits[2].unchanged_output!==1 || repair.status!=='recovered' ||
+      repair.compared!==8 || repair.recovered.join()!=='1') {
+    throw Error('Unexpected demonstration result.');
+  }
+  console.log('Recheck '+VERSION+' / synthetic example');
+  console.log('A     price change       incremental 100    clean 200    stale-suspect');
+  console.log('A+B   rebuild caller     incremental 200    clean 200    stable-target');
+  console.log('A+C   apply price cap    incremental 100    clean 100    unchanged-output');
+  console.log('After repair: '+repair.status+' mask 1 across '+repair.compared+' cases.');
+  console.log('只改价格时仍显示旧值。重编调用方后价格更新，设定价格上限则只是改变了预期。');
+}
 function write(value, status) {
   console.log(JSON.stringify(value, null, 2));
   process.exitCode = status;
@@ -44,7 +76,11 @@ function read(file) {
   return new TextDecoder('utf-8',{fatal:true}).decode(readFileSync(file));
 }
 try {
-  if (args.length === 1 && args[0] === '--help') {
+  if (args.length === 1 && args[0] === 'demo') {
+    demo();
+  } else if (args.length === 1 && args[0] === '--version') {
+    console.log(VERSION);
+  } else if (args.length === 1 && args[0] === '--help') {
     console.log(usage);
   } else if (args[0] === 'profile' && args.length === 2) {
     const data = JSON.parse(profile_json(args[1]));

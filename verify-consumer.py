@@ -14,6 +14,15 @@ MODULE = "qgongsun315-arch/recheck"
 # Exercise the documented code verbatim, then cover API boundaries separately.
 EXTRA = '''
 ///|
+test "consumer can distinguish interactions from a main effect" {
+  let p = @rc.profile("=SD=").unwrap()
+  assert_eq(p.interactions[0].crossovers, 1)
+  assert_eq(p.settings[0].to_pass, 1)
+  assert_eq(p.settings[0].to_failure, 1)
+  assert_true(@rc.effects_json("{}").contains("invalid-evidence"))
+}
+
+///|
 test "public API selects an earlier tied failure" {
   let plan = @rc.recommend("=?S=", 1).unwrap()
   assert_eq(plan.witness, 2)
@@ -109,7 +118,7 @@ def main():
     run(work, "moon", "work", "init", "library", "client")
     for backend in ("js", "wasm-gc"):
         res = run(work / "client", "moon", "test", ".", "--target", backend, "--deny-warn")
-        require(b"Total tests: 3, passed: 3, failed: 0." in res, "Expected all three consumer checks")
+        require(b"Total tests: 4, passed: 4, failed: 0." in res, "Expected all four consumer checks")
     mode = "source" if args.from_source else "archive"
     print(f"PASS {MODULE}@{release}, {files} verified {mode} files, "
           "external module imported and tested on JS and Wasm GC")

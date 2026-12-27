@@ -25,7 +25,7 @@ jobs:
           - windows-2025
           - ${{ inputs.apple_silicon && 'macos-26' || 'macos-26-intel' }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       PYTHONUTF8: "1"
       TARGET: ${{ matrix.os == 'macos-26-intel' && 'js,wasm-gc' || 'all' }}
@@ -71,8 +71,12 @@ jobs:
       - name: Import the same source file set from another module on Intel
         if: env.TARGET != 'all'
         run: python -I verify-consumer.py --from-source
+      - name: Build and exercise the standalone Node distribution
+        run: python -I build-cli.py --out runs/standalone
       - name: Run packaging, Commons Lang, doit and a MoonBit application
         run: python -I reproduce.py --all --out runs/ci
+      - name: Measure incremental TypeScript output across line endings and formatting controls
+        run: python -I integration/typescript/replay.py --out runs/ts --factorial --styles
       - name: Show the sanitized receipt in the run summary
         shell: bash
         run: |
@@ -82,6 +86,11 @@ jobs:
             echo "### Recheck · $RUNNER_OS / $RUNNER_ARCH · target $TARGET"
             echo
             echo 'Controlled builds of packaging, Commons Lang, doit and a two-package MoonBit app. Automated checks only.'
+            echo
+            echo 'TypeScript 5.9.3 re-export experiment'
+            python -c "import json, pathlib; d=json.loads(pathlib.Path('runs/ts/report.json').read_text()); print('Configuration outcomes', d['factorial']['cells'], 'and paired comparison', d['comparison']['status'])"
+            echo
+            cat runs/standalone/SHA256SUMS.txt
             echo
             echo '```json'
             cat runs/ci/receipt.json
