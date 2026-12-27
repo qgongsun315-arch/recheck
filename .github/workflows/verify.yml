@@ -5,6 +5,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      apple_silicon:
+        description: Use Apple Silicon for all four macOS backends
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -15,11 +20,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2025, macos-26]
+        os:
+          - ubuntu-24.04
+          - windows-2025
+          - ${{ inputs.apple_silicon && 'macos-26' || 'macos-26-intel' }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 16
+    timeout-minutes: 30
     env:
       PYTHONUTF8: "1"
+      TARGET: ${{ matrix.os == 'macos-26-intel' && 'js,wasm-gc' || 'all' }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -29,7 +38,7 @@ jobs:
           python-version: "3.12"
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: "22"
+          node-version: ${{ matrix.os == 'macos-26-intel' && '24' || '22' }}
           package-manager-cache: false
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
@@ -38,14 +47,26 @@ jobs:
           overwrite-settings: false
       - name: Install pinned MoonBit compiler and core
         run: python -I .github/scripts/install_moon.py
-      - name: Check all targets and reject compiler warnings
-        run: moon check --deny-warn --target all
-      - name: Build all targets
-        run: moon build --target all
-      - name: Test release builds on all targets
-        run: moon test --release --target all
+      - name: Check ${{ env.TARGET }} and reject compiler warnings
+        run: moon check --deny-warn --target ${{ env.TARGET }}
+      - name: Build ${{ env.TARGET }}
+        run: moon build --target ${{ env.TARGET }}
+      - name: Test release builds for ${{ env.TARGET }}
+        run: moon test --release --target ${{ env.TARGET }}
       - name: Test debug builds and run the original verification suite
+        if: env.TARGET == 'all'
         run: node verify.mjs
+      - name: Test portable debug builds and run the same CLI and oracle checks
+        if: env.TARGET != 'all'
+        shell: bash
+        run: |
+          set -euo pipefail
+          moon fmt --check
+          moon test --target "$TARGET"
+          moon run cmd/example --target wasm-gc
+          for file in crosscheck verify-frontier verify-proof verify-examples verify-cli; do
+            node "$file.mjs"
+          done
       - name: Run PyPA packaging and Apache Commons Lang against this checkout
         run: python -I reproduce.py --projects --out runs/ci
       - name: Show the sanitized receipt in the run summary
@@ -54,7 +75,7 @@ jobs:
           set -euo pipefail
           python -c "import json, os, pathlib; data = json.loads(pathlib.Path('runs/ci/receipt.json').read_text()); assert data['revision'] == os.environ['GITHUB_SHA']"
           {
-            echo "### Recheck · $RUNNER_OS / $RUNNER_ARCH"
+            echo "### Recheck · $RUNNER_OS / $RUNNER_ARCH · target $TARGET"
             echo
             echo 'CI replay of controlled edits in packaging and Commons Lang. This is an automated result.'
             echo

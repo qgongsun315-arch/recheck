@@ -13,10 +13,16 @@
 | Archived evidence | `node verify-examples.mjs` | 7 matrices, 112 recorded observations, plus intervention and duplicate checks |
 | Command contract | `node verify-cli.mjs` | CLI exit codes for success, detected failure and inconclusive evidence |
 | Fresh experiment | `python3 -I integration/cache.py` | 32 new observations under a temporary directory, one isolated stale mask and a checked-hash control |
-| Cross-platform CI | `moon check --deny-warn --target all`, `moon build --target all`, `moon test --release --target all` and `node verify.mjs` | Linux x64, Windows x64 and macOS arm64 use the same compiler revision. All four debug and release targets are checked per OS. |
+| Cross-platform CI | Check with warnings denied, build, test debug and release, then run the CLI and oracle checks | Windows and Linux run all four backends. Intel macOS uses JS and Wasm GC. Each job fetches the pinned toolchain and builds Recheck from source. |
 | Upstream cases | `python3 -I reproduce.py --projects` | 32 observations on packaging and 48 on Commons Lang. A changed build policy recovers A on identical inputs. Comparison across library versions is refused. |
 
 The three exhaustive checks use overlapping tables and should not be counted as distinct build runs. The live cache experiment keeps generated files in a new temporary folder. On Windows use `python` for the interpreter.
+
+## macOS coverage
+
+The default Intel job uses the [official Wasm compiler](https://www.moonbitlang.com/blog/moonbit-wasm-toolchain) at the same compiler revision as the native distributions. It builds `moon` and `moonrun` from the revision named by the verified release archive. This route includes the two live upstream experiments. It excludes native C and linear-memory Wasm because the portable distribution lacks the native runtime and `moon-wasm-opt`.
+
+Choose **Actions → Verify Recheck → Run workflow → apple_silicon** for a full native macOS run when an ARM runner is available. A job canceled before acquiring a runner gives no test result. Report the runner architecture and target list alongside each result.
 
 ## Input contract
 

@@ -4,6 +4,7 @@ import hashlib
 import os
 from pathlib import Path
 import platform
+import shutil
 import subprocess
 import tempfile
 import zipfile
@@ -46,20 +47,57 @@ def unpack(url, digest, destination, cache):
         subprocess.run(["tar", "-xzf", str(archive), "-C", str(destination)], check=True)
 
 
+def install_portable(root, version, cache):
+    """Official Wasm compiler and matching source-built CLI for Intel Mac."""
+    archive = "https://github.com/moonbitlang/moonbit-compiler/releases/download"
+    digest = "030375a9bc2639bbcb8ce38edb91d21a22460bf8a3318010c6cc14991ff4a8f1"
+    build = "5275a5f3b1b6d3b1427efd332bbc20e5edcf601a"
+    unpack(f"{archive}/v{version}/moonbit-wasm.tar.gz", digest, root, cache)
+    if (root / "moon_version").read_text().strip() != build:
+        raise SystemExit("Unexpected moon revision")
+    src = root.parent / "moon-src"
+    src.mkdir()
+
+    def run(*args):
+        subprocess.run(args, cwd=src, check=True)
+
+    run("git", "init", "-q")
+    run("git", "fetch", "--depth=1", "https://github.com/moonbitlang/moon.git", build)
+    run("git", "checkout", "--detach", build)
+    run("rustup", "toolchain", "install", "1.95.0", "--profile", "minimal")
+    run("cargo", "+1.95.0", "build", "--locked", "--bin", "moon", "--bin", "moonrun",
+        "--config", "profile.dev.debug=0", "--config", "profile.dev.incremental=false")
+    bin_dir = root / "bin"
+    bin_dir.mkdir()
+    for name in ("moon", "moonrun"):
+        shutil.copy2(src / "target/debug" / name, bin_dir / name)
+    for name in ("moonc", "moonfmt", "mooninfo"):
+        exe = bin_dir / name
+        exe.write_bytes(b"#!/usr/bin/env -S node --stack-size=4096\n" +
+                        (root / (name + ".js")).read_bytes())
+        exe.chmod(0o755)
+        shutil.copytree(root / (name + ".assets"), bin_dir / (name + ".assets"))
+    run("tar", "-xzf", str(root / "core.tar.gz"), "-C", str(root / "lib"))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--cache", type=Path, help="Offline archive directory")
     args = parser.parse_args()
     key = (platform.system(), platform.machine().lower())
-    if key not in TOOLCHAINS:
+    portable = key == ("Darwin", "x86_64")
+    if not portable and key not in TOOLCHAINS:
         raise SystemExit("Unsupported build host: " + repr(key))
     print("Runner", *key, flush=True)
-    name, digest = TOOLCHAINS[key]
     ext = "zip" if os.name == "nt" else "tar.gz"
     version = VERSION.replace("+", "%2B")
     root = Path(tempfile.mkdtemp(dir=os.environ.get("RUNNER_TEMP"), prefix="rc-")) / "moon"
-    unpack(f"{ROOT}/binaries/{version}/moonbit-{name}", digest, root, args.cache)
-    unpack(f"{ROOT}/cores/core-{version}.{ext}", CORE[ext], root / "lib", args.cache)
+    if portable:
+        install_portable(root, version, args.cache)
+    else:
+        name, digest = TOOLCHAINS[key]
+        unpack(f"{ROOT}/binaries/{version}/moonbit-{name}", digest, root, args.cache)
+        unpack(f"{ROOT}/cores/core-{version}.{ext}", CORE[ext], root / "lib", args.cache)
     if os.name != "nt":
         for p in [*(root / "bin").iterdir(), root / "bin/internal/tcc"]:
             if p.is_file():
@@ -71,7 +109,11 @@ def main():
     print(versions, flush=True)
     if "moonc v" + VERSION not in versions:
         raise SystemExit("Unexpected compiler")
-    for opts in [["--all"], ["--target", "wasm-gc", "--quiet"]]:
+    if portable:
+        bundles = [["--target", t] for t in ("js", "wasm-gc")]
+    else:
+        bundles = [["--all"], ["--target", "wasm-gc", "--quiet"]]
+    for opts in bundles:
         subprocess.run([moon, "bundle", "--warn-list", "-a", *opts],
                        cwd=root / "lib/core", check=True)
     for key, value in [("GITHUB_ENV", f"MOON_HOME={root}"), ("GITHUB_PATH", str(root / "bin"))]:
