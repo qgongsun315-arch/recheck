@@ -64,3 +64,22 @@ The main run has 32 compiler-and-runtime observations. The 16 configurations add
 ## 中文复核要点
 
 先看单改 A 的输出。编译成功时，前两层都能构造类，最外层却没有运行时导出。再看加注释的 A+B，外层文件被重新生成，错误随之消失。四种换行因素的单独失败率相同，成对分析才能看到中间层和编译输出之间的交互。调整源码格式后，换行设置相同也可能不再复现。不要把此处的条件推广到所有项目或版本。
+
+## 4 · External baseline and independent checks
+
+After the factorial run, with Git available on PATH, run
+
+```sh
+node integration/typescript/baseline.mjs runs/ts
+```
+
+The script independently compares the recorded outer export of each incremental build with both clean readings using `git diff --no-index`. It checks the two references against each other and compares the baseline output with the incremental one. These are the same measurements, with no re-compilation. It also enumerates the 16 possible subsets of fixed bits and checks every returned counterexample.
+
+| Question in our local run | Observed result |
+| --- | --- |
+| Did the compiler signal failure? | 0 of 16 incremental probes |
+| Did the runtime export differ from both references? | Git and Recheck agreed on the same 8 of 16 probes |
+| Could either setting alone separate the failures? | Each level of every individual setting had 4 failures in 8 probes |
+| What did the structured analysis add? | One crossover pair, two sufficient settings per failing anchor and a passing example for dropping either setting |
+
+Git is a byte-equality baseline for this exact output alphabet. We make no speed or detection advantage claim over Git for a single file pair. Recheck relates the results across edits and settings. Only these controlled combinations are covered.

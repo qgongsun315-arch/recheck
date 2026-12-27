@@ -77,6 +77,8 @@ jobs:
         run: python -I reproduce.py --all --out runs/ci
       - name: Measure incremental TypeScript output across line endings and formatting controls
         run: python -I integration/typescript/replay.py --out runs/ts --factorial --styles
+      - name: Cross-check runtime output with Git and enumerate all setting subsets
+        run: node integration/typescript/baseline.mjs runs/ts
       - name: Show the sanitized receipt in the run summary
         shell: bash
         run: |

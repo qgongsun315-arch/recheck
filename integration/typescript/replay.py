@@ -98,7 +98,7 @@ def measure(folder, tsc, context, setting, mask, warm=False, force=False):
             f.write_bytes(content)
     identity = digest(json.dumps({n: digest(v) for n, v in inputs.items()}, sort_keys=True).encode())
     mode = ["-b", "--force"] if force else ["-p", "."]
-    emitted, _ = run(["node", tsc, *mode, "--listEmittedFiles"], folder)
+    emitted, compile_exit = run(["node", tsc, *mode, "--listEmittedFiles"], folder)
     js_files = {Path(line.split(": ", 1)[1].strip()).name for line in emitted.splitlines()
                 if line.startswith("TSFILE: ")}
     require((folder / "built/tsconfig.tsbuildinfo").is_file(), "Missing incremental state")
@@ -114,7 +114,7 @@ def measure(folder, tsc, context, setting, mask, warm=False, force=False):
     obs = dict(input=identity, context=context, states=[values[2]],
                exit_code=exit_code, values=[int(values[2] != "absent")])
     info = dict(exports=values, emitted=[name for name in ("pricing.js", "through.js", "client.js")
-                                       if name in js_files], build_exit=0)
+                                       if name in js_files], build_exit=compile_exit)
     return obs, info
 
 
@@ -238,6 +238,7 @@ def main():
             data, trace = collect(work / key, tsc, env, i, False, 2)
             sample = verify_one(out, key, data, trace)
             settings.append(dict(id=i, table=sample["table"], sha256=sample["sha256"],
+                                 build_exit=trace[1]["build_exit"],
                                  exports=trace[1]["exports"], emitted=trace[1]["emitted"]))
             summary["observations"] += 8
         cells = "".join(item["table"][1] for item in settings)

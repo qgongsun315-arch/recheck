@@ -31,7 +31,10 @@ A class exists in the definition and the middle re-export, but is missing from t
 ```sh
 moon build --target js
 python -I integration/typescript/replay.py --out runs/ts --factorial --styles
+node integration/typescript/baseline.mjs runs/ts
 ```
+
+**Git as an independent baseline.** Each of the 16 incremental compiles succeeded. For the outer runtime binding, `git diff --no-index` and Recheck identified the same eight mismatches. Recheck also identifies the settings they have in common and the observations that rule out simpler explanations. The baseline script requires Git.
 
 The following query starts from a failing configuration. It finds the smallest set of settings that guarantees a discrepancy across the measured grid and returns a counterexample for dropping each setting.
 
