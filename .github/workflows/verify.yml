@@ -2,6 +2,8 @@ name: Verify Recheck
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
 permissions:
   contents: read
 jobs:
@@ -34,6 +36,12 @@ jobs:
           moon -C "$root/lib/core" bundle --warn-list -a --target wasm-gc --quiet
           echo "MOON_HOME=$root" >> "$GITHUB_ENV"
           echo "$root/bin" >> "$GITHUB_PATH"
+      - name: Check all targets and reject compiler warnings
+        run: moon check --deny-warn --target all
+      - name: Build all targets
+        run: moon build --target all
+      - name: Test release builds on all targets
+        run: moon test --release --target all
       - name: Rebuild the checker and test archived and live observations
         run: |
           node --version
