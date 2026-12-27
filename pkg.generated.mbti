@@ -22,6 +22,10 @@ pub fn classify(String, String, String, String) -> String
 
 pub fn compare_runs(String, String) -> String
 
+pub fn condition(String, Int32) -> Condition?
+
+pub fn condition_json(String, Int32) -> String
+
 pub fn contrast(Suite, Suite) -> Comparison
 
 pub fn effects(Suite) -> Effects?
@@ -68,6 +72,13 @@ pub fn summarize_rows(RowReader, Int32) -> RowSummary?
 
 // Types and methods
 #derive(@json.ToJson)
+pub(all) struct Blocker {
+  bit : Int32
+  configuration : Int32
+  missing : Bool
+}
+
+#derive(@json.ToJson)
 pub(all) struct Comparison {
   status : String
   reason : String
@@ -75,6 +86,19 @@ pub(all) struct Comparison {
   regressed : Array[Int32]
   remaining : Array[Int32]
   compared : Int32
+}
+
+#derive(@json.ToJson)
+pub(all) struct Condition {
+  anchor : Int32
+  fixed_mask : Int32
+  levels : Int32
+  matched_failures : Int32
+  minimum_bits : Int32
+  lower_bound : Int32
+  minimum_proven : Bool
+  selection_proven : Bool
+  blockers : Array[Blocker]
 }
 
 #derive(@json.ToJson)

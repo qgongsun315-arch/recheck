@@ -48,9 +48,10 @@ Each individual setting shows 4 failures in 8 trials at **either** level. A comp
 
 ```sh
 node cli.mjs profile "SS==SS====SS==SS"
+node cli.mjs condition "SS==SS====SS==SS" 0
 ```
 
-The argument is a summary of independently controlled configurations, not a single edit matrix. Here the first cell can legitimately fail. The exit code is 1.
+The argument summarizes independently controlled configurations. Here the first cell can legitimately fail. Both commands exit 1. At anchor 0 the minimum sufficient mask is 10 (bits 1 and 3) with levels 0. All four configurations matching it fail. At anchor 10 the minimum mask is again 10 with levels 10. The conclusion only applies to this source style and these four settings.
 
 ## 3 · Check the limits of that explanation
 

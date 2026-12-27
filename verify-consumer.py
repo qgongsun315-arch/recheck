@@ -19,6 +19,7 @@ test "consumer can distinguish interactions from a main effect" {
   assert_eq(p.interactions[0].crossovers, 1)
   assert_eq(p.settings[0].to_pass, 1)
   assert_eq(p.settings[0].to_failure, 1)
+  assert_eq(@rc.condition("SS==SS====SS==SS", 0).unwrap().fixed_mask, 10)
   assert_true(@rc.effects_json("{}").contains("invalid-evidence"))
 }
 

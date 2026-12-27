@@ -243,8 +243,14 @@ def main():
         cells = "".join(item["table"][1] for item in settings)
         profile, _ = cli((int("S" in cells),), "profile", cells)
         require(profile["failures"] == cells.count("S") and not profile["unresolved"], "Profile drift")
+        conditions = {}
+        for i, flag in enumerate(cells):
+            if flag == "S":
+                condition, _ = cli((1,), "condition", cells, str(i))
+                require(condition["selection_proven"], "Incomplete conditions")
+                conditions[str(i)] = condition
         summary["factorial"] = dict(axes=AXES, levels=["lf", "crlf"], cells=cells,
-                                    configurations=settings, analysis=profile)
+                                    configurations=settings, analysis=profile, conditions=conditions)
         print("Profile", cells, flush=True)
     if opt.styles:
         controls = style_controls(work, tsc)
@@ -255,6 +261,7 @@ def main():
     print("TS receipt " + json.dumps(dict(
         node=env["node"], system=env["platform"], observations=summary["observations"],
         cells=summary.get("factorial", {}).get("cells"), styles=summary.get("style_controls", {}),
+        fixed_masks=[v["fixed_mask"] for v in summary.get("factorial", {}).get("conditions", {}).values()],
         outcomes={k: trial["table"] for k, trial in summary["trials"].items()},
         intervention=comparison["status"]), sort_keys=True, separators=(",", ":")))
     print("PASS TypeScript 5.9.3", summary["observations"], "observations,",

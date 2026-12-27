@@ -3,7 +3,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import { checkFiles } from './artifacts.mjs';
 import { reviewStream, compareStreams } from './streams.mjs';
-import { review, budget_plan, compare_runs, gaps_json, recommend_json, locate_json, effects_json, profile_json } from './_build/js/debug/build/recheck.js';
+import { review, budget_plan, compare_runs, gaps_json, recommend_json, locate_json, effects_json, profile_json, condition_json } from './_build/js/debug/build/recheck.js';
 const args = process.argv.slice(2);
 const VERSION = '0.6.0';
 const usage = [
@@ -13,6 +13,7 @@ const usage = [
   'node cli.mjs compare BEFORE AFTER',
   'node cli.mjs effects FILE',
   'node cli.mjs profile CELLS',
+  'node cli.mjs condition CELLS FAILING_INDEX',
   'node cli.mjs locate FILE MASK',
   'node cli.mjs plan EDITS BUDGET',
   'node cli.mjs next FILE [LIMIT]',
@@ -82,6 +83,12 @@ try {
     console.log(VERSION);
   } else if (args.length === 1 && args[0] === '--help') {
     console.log(usage);
+  } else if (args[0] === 'condition' && args.length === 3) {
+    if (!/^(0|[1-9][0-9]{0,4})$/.test(args[2]) || Number(args[2]) > 65535)
+      throw Error('Expected a decimal configuration index.');
+    const data = JSON.parse(condition_json(args[1],Number(args[2])));
+    if (!data) throw Error('Use a valid configuration table and an observed S or D index.');
+    write(data, 1);
   } else if (args[0] === 'profile' && args.length === 2) {
     const data = JSON.parse(profile_json(args[1]));
     if (!data) throw Error('Use a power-of-two table of =, S, D or ? with 2 to 65536 cells.');
