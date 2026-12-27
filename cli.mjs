@@ -3,11 +3,13 @@
 import { readFileSync, statSync } from 'node:fs';
 import { checkFiles } from './artifacts.mjs';
 import { reviewStream, compareStreams } from './streams.mjs';
-import { review, budget_plan, compare_runs, gaps_json, recommend_json, locate_json } from './_build/js/debug/build/recheck.js';
+import { review, budget_plan, compare_runs, gaps_json, recommend_json, locate_json, effects_json, profile_json } from './_build/js/debug/build/recheck.js';
 const args = process.argv.slice(2);
 const usage = [
   'node cli.mjs [explain] FILE',
   'node cli.mjs compare BEFORE AFTER',
+  'node cli.mjs effects FILE',
+  'node cli.mjs profile CELLS',
   'node cli.mjs locate FILE MASK',
   'node cli.mjs plan EDITS BUDGET',
   'node cli.mjs next FILE [LIMIT]',
@@ -44,6 +46,13 @@ function read(file) {
 try {
   if (args.length === 1 && args[0] === '--help') {
     console.log(usage);
+  } else if (args[0] === 'profile' && args.length === 2) {
+    const data = JSON.parse(profile_json(args[1]));
+    if (!data) throw Error('Use a power-of-two table of =, S, D or ? with 2 to 65536 cells.');
+    write(data, data.failures ? 1 : data.unresolved ? 2 : 0);
+  } else if (args[0] === 'effects' && args.length === 2) {
+    const data = JSON.parse(effects_json(read(args[1])));
+    write(data, data.status === 'match' ? 0 : data.status === 'mismatch' ? 1 : 2);
   } else if (args[0] === 'locate' && args.length === 3) {
     if (!/^(0|[1-9][0-9]{0,4})$/.test(args[2]) || Number(args[2])>65535)
       throw Error('Pass a decimal mask from 0 to 65535.');

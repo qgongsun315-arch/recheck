@@ -44,6 +44,13 @@ assert.deepEqual(JSON.parse(run(0,'next',fixed)).next,[]);
 assert.equal(JSON.parse(run(2,'next','package.json')).status,'invalid-evidence');
 for (const size of ['-1','0','1.5','65537']) run(2,'next',partial,size);
 assert.match(run(0,'--help'),/next FILE/);
+assert.equal(JSON.parse(run(1,'effects',stale)).edits[1].stable_target,1);
+assert.equal(JSON.parse(run(0,'effects',fixed)).edits[1].stable_target,0);
+assert.equal(JSON.parse(run(2,'effects',partial)).edits[1].unresolved,2);
+assert.equal(JSON.parse(run(1,'profile','=SD=')).interactions[0].crossovers,1);
+assert.equal(JSON.parse(run(2,'profile','=?')).unresolved,1);
+assert.equal(JSON.parse(run(0,'profile','==')).passes,2);
+run(2,'profile','XYZ');
 const located=JSON.parse(run(1,'locate','examples/telemetry.json','1'));
 assert.deepEqual(located.fields.map(f=>[f.field,f.first_sample,f.samples_outside,f.longest_start,
   f.longest_length,f.peak_sample,f.peak_abs]),[[0,1,4,1,2,2,3],[1,3,1,3,1,3,10]]);

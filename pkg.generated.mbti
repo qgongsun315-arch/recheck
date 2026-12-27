@@ -24,6 +24,10 @@ pub fn compare_runs(String, String) -> String
 
 pub fn contrast(Suite, Suite) -> Comparison
 
+pub fn effects(Suite) -> Effects?
+
+pub fn effects_json(String) -> String
+
 pub fn finish_pair(RowPair) -> String
 
 pub fn finish_rows(RowReader, Int32) -> String
@@ -43,6 +47,10 @@ pub fn masking_case(String, Int32) -> Int32
 pub fn min_witness(String) -> Int32
 
 pub fn plan(Int32, Int32) -> Array[Int32]
+
+pub fn profile(String) -> Profile?
+
+pub fn profile_json(String) -> String
 
 pub fn proof_gaps(String) -> ProofGaps?
 
@@ -77,6 +85,29 @@ pub(all) struct Counterexample {
 }
 
 #derive(@json.ToJson)
+pub(all) struct EditEffect {
+  bit : Int32
+  pass_to_pass : Int32
+  pass_to_fail : Int32
+  fail_to_fail : Int32
+  fail_to_pass : Int32
+  unresolved : Int32
+  stable_target : Int32
+  unchanged_output : Int32
+  changed_target : Int32
+  boundary : Int32
+}
+
+#derive(@json.ToJson)
+pub(all) struct Effects {
+  status : String
+  table : String
+  pairs : Int32
+  edits : Array[EditEffect]
+  examples : Array[Switch]
+}
+
+#derive(@json.ToJson)
 pub(all) struct FieldDrift {
   field : Int32
   samples_outside : Int32
@@ -96,6 +127,16 @@ pub(all) struct Finding {
   first : Int32
   peak : Double
   state_changed : Bool
+}
+
+#derive(@json.ToJson)
+pub(all) struct Interaction {
+  bit_a : Int32
+  bit_b : Int32
+  observed : Int32
+  unresolved : Int32
+  crossovers : Int32
+  first_corner : Int32
 }
 
 #derive(@json.ToJson)
@@ -127,6 +168,15 @@ pub(all) struct ProbePlan {
   masking_blockers : Int32
   selection_proven : Bool
   next : Array[Int32]
+}
+
+#derive(@json.ToJson)
+pub(all) struct Profile {
+  failures : Int32
+  passes : Int32
+  unresolved : Int32
+  settings : Array[Setting]
+  interactions : Array[Interaction]
 }
 
 #derive(@json.ToJson)
@@ -162,6 +212,15 @@ pub(all) struct RowSummary {
   plan : ProbePlan?
 }
 
+#derive(@json.ToJson)
+pub(all) struct Setting {
+  bit : Int32
+  to_failure : Int32
+  to_pass : Int32
+  unchanged : Int32
+  unresolved : Int32
+}
+
 #derive(@json.FromJson, @json.ToJson)
 pub(all) struct Suite {
   schema : String
@@ -170,6 +229,14 @@ pub(all) struct Suite {
   samples : Int32
   abs_tol : Array[Double]
   cases : Array[Trial]
+}
+
+#derive(@json.ToJson)
+pub(all) struct Switch {
+  bit : Int32
+  from_mask : Int32
+  to_mask : Int32
+  relation : String
 }
 
 #derive(@json.FromJson, @json.ToJson)
