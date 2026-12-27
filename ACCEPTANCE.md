@@ -1,4 +1,4 @@
-# Acceptance checks · 0.4.0
+# Acceptance checks · source checkout
 
 从干净检出开始，在根目录执行 `node verify.mjs`。测试包含应当失败的输入，只有判定结果和退出码都符合预期，整体验证才会通过。
 
@@ -13,6 +13,8 @@
 | Archived evidence | `node verify-examples.mjs` | 7 matrices, 112 recorded observations, plus intervention and duplicate checks |
 | Command contract | `node verify-cli.mjs` | CLI exit codes for success, detected failure and inconclusive evidence |
 | Fresh experiment | `python3 -I integration/cache.py` | 32 new observations under a temporary directory, one isolated stale mask and a checked-hash control |
+| Cross-platform CI | `moon check --deny-warn --target all`, `moon build --target all`, `moon test --release --target all` and `node verify.mjs` | Linux x64, Windows x64 and macOS arm64 use the same compiler revision. All four debug and release targets are checked per OS. |
+| Upstream cases | `python3 -I reproduce.py --projects` | 32 observations on packaging and 48 on Commons Lang. A changed build policy recovers A on identical inputs. Comparison across library versions is refused. |
 
 The three exhaustive checks use overlapping tables and should not be counted as distinct build runs. The live cache experiment keeps generated files in a new temporary folder. On Windows use `python` for the interpreter.
 
@@ -25,6 +27,10 @@ See [a complete dataset](examples/python-time.json). The wire schema remains `re
 - Set `input` to the source snapshot ID and `context` to a stable environment ID. Include the platform, toolchain, probe and invariant configuration. Record the intervention separately. Do not encode the output in the input ID. Keys cannot be blank or padded.
 - Include `exit_code`, an array of exact strings in `states`, and row-major numbers in `values`. Comparisons use IEEE binary64. Magnitudes above 9,007,199,254,740,991 are refused. Represent exact IDs and nanosecond timestamps as strings in `states`. For decimal amounts use safe integer units.
 - Build failures, differing clean references, shape errors and invalid controls cannot yield a clean pass. Validate the unedited incremental output directly against its baseline because closeness is not transitive.
+
+The source checker rejects keys with leading or trailing Unicode whitespace, control characters, or a byte-order mark. It preserves internal spaces and does not silently normalize identities. Use canonical integer literals for masks, counts and exit codes. Number validation sees the parsed value, so fractional tokens rounded to integers or underflowed to zero by the JSON decoder cannot be reliably distinguished.
+
+The 16-edit limit describes the algorithm. The CLI also applies an 8 MiB per-file limit. A complete 15- or 16-edit wire matrix exceeds that cap even with short identifiers. Use the MoonBit API for large complete matrices, or explicitly report partial coverage. Partial evidence cannot certify a recovery.
 
 ## Interpreting results
 

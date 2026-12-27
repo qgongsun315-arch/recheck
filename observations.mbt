@@ -44,7 +44,13 @@ pub(all) struct Finding {
 
 ///|
 fn valid_key(key : String) -> Bool {
-  key.length() > 0 && key.trim().length() == key.length()
+  // Reject padding rather than normalizing IDs: two snapshots must never
+  // become equal because a producer added whitespace or a byte-order mark.
+  key.length() > 0 &&
+  key
+  .trim_by(ch => ch.is_whitespace() || ch.is_control() || ch == '\u{FEFF}')
+  .length() ==
+  key.length()
 }
 
 ///|

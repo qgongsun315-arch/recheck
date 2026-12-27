@@ -10,7 +10,32 @@ A MoonBit library and CLI for checking incremental builds against two clean refe
 
 In the browser, select A and then AB. Switch on “Test baseline and full edit only” to see why a passing combined build leaves the result inconclusive. Uploaded JSON is processed locally in the browser.
 
+## Reproduce from a clean checkout · 一键复测
+
+Use MoonBit, Node.js 20+ and CPython 3.10+ from the root of a fresh clone. On Unix use `python3` if needed.
+
+```sh
+python -I reproduce.py
+```
+
+The offline check rebuilds the JS target, tests a negative control and makes 32 fresh CPython observations. To run two upstream projects as well, install JDK 17+ and run:
+
+```sh
+python -I reproduce.py --projects --out runs/first
+```
+
+| Project | What changes | What Recheck should find |
+|---|---|---|
+| [PyPA packaging 26.3](integration/packaging/) | Change the separator in a real name-normalization function under a fixed timestamp. | A alone reads the old value. A second edit changes the source size and masks the problem. Checked-hash validation recovers A. |
+| [Apache Commons Lang 3.5 and 3.17.0](integration/commons_lang/) | Change a charset alias and selectively recompile a Java consumer. | Rebuilding the consumer recovers the stale 3.5 output. The 3.17.0 control passes. Cross-version comparisons remain inconclusive. |
+
+Both experiments modify only temporary copies of digest-pinned releases. These are controlled build scenarios, not reports of upstream defects. The scripts never install the upstream projects into your environment. [Reproduction steps, offline mode and anonymous feedback](REPRODUCE.md).
+
+快速复测不需要下载外部项目。完整模式会取固定版本的上游文件，校验后在临时目录重建。默认不会上传任何结果。观察到“双改通过”仍要检查单改，否则会漏掉被掩盖的失败。
+
 ## Install from Mooncakes
+
+The published 0.4.0 library remains available. The repository includes later validation fixes, CI and replay tools. Use the source checkout for this review.
 
 From an existing MoonBit module, run
 
@@ -41,7 +66,7 @@ test "a passing pair can hide a failure" {
 }
 ```
 
-For independent checks and feedback, see the [trial thread](https://github.com/qgongsun315-arch/recheck-repro/issues/1#issue-7261183927). Please share tool versions and sanitized observations only.
+For the current review see [reproduction and feedback](REPRODUCE.md). The [earlier trial thread](https://github.com/qgongsun315-arch/recheck-repro/issues/1) documents the separate prototype.
 
 ## Quick start
 
