@@ -18,8 +18,11 @@ def moon(*args):
 
 
 def report(*options):
-    return moon("coverage", "report", "--target-dir", str(target),
-                "-f", "full_summary", *options)
+    # The report subcommand may otherwise discover old traces from _build.
+    traces = sorted((target / "wasm-gc/debug/build").rglob("*.trace.source"))
+    if not traces:
+        raise RuntimeError("No fresh coverage traces")
+    return moon("coverage", "report", "-f", "full_summary", *options, *map(str, traces))
 
 
 def total(report_text):

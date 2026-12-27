@@ -58,17 +58,17 @@ jobs:
         run: node verify.mjs
       - name: Test portable debug builds and run the same CLI and oracle checks
         if: env.TARGET != 'all'
-        shell: bash
-        run: |
-          set -euo pipefail
-          moon fmt --check
-          moon test --target "$TARGET"
-          moon run cmd/example --target wasm-gc
-          for file in crosscheck verify-frontier verify-proof verify-examples verify-cli; do
-            node "$file.mjs"
-          done
-      - name: Run PyPA packaging and Apache Commons Lang against this checkout
-        run: python -I reproduce.py --projects --out runs/ci
+        run: node verify.mjs --portable
+      - name: Audit coverage from clean traces (tests and application example)
+        if: env.TARGET == 'all'
+        run: python -I verify-coverage.py
+      - name: Compare two 65536-row evidence streams
+        if: runner.os == 'Linux'
+        run: node verify-streams.mjs --large
+      - name: Validate the archive and import it from another module
+        run: python -I verify-consumer.py
+      - name: Run packaging, Commons Lang, doit and a MoonBit application
+        run: python -I reproduce.py --all --out runs/ci
       - name: Show the sanitized receipt in the run summary
         shell: bash
         run: |
@@ -77,7 +77,7 @@ jobs:
           {
             echo "### Recheck · $RUNNER_OS / $RUNNER_ARCH · target $TARGET"
             echo
-            echo 'CI replay of controlled edits in packaging and Commons Lang. This is an automated result.'
+            echo 'Controlled builds of packaging, Commons Lang, doit and a two-package MoonBit app. Automated checks only.'
             echo
             echo '```json'
             cat runs/ci/receipt.json
