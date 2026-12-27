@@ -30,6 +30,10 @@ pub fn plan(Int32, Int32) -> Array[Int32]
 
 pub fn proof_gaps(String) -> ProofGaps?
 
+pub fn recommend(String, Int32) -> ProbePlan?
+
+pub fn recommend_json(String, Int32) -> String
+
 pub fn review(String) -> String
 
 // Errors
@@ -69,6 +73,17 @@ pub(all) struct Observation {
   exit_code : Int32
   states : Array[String]
   values : Array[Double]
+}
+
+#derive(@json.ToJson)
+pub(all) struct ProbePlan {
+  witness : Int32
+  masking : Int32
+  unresolved : Int32
+  witness_blockers : Int32
+  masking_blockers : Int32
+  selection_proven : Bool
+  next : Array[Int32]
 }
 
 #derive(@json.ToJson)

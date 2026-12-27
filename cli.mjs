@@ -1,15 +1,50 @@
 #!/usr/bin/env node
 // Inspect only. No child process, path lookup inside the evidence, or network.
 import { readFileSync, statSync } from 'node:fs';
-import { review, budget_plan, compare_runs, gaps_json } from './_build/js/debug/build/recheck.js';
+import { review, budget_plan, compare_runs, gaps_json, recommend_json } from './_build/js/debug/build/recheck.js';
 const args = process.argv.slice(2);
+const usage = [
+  'node cli.mjs [explain] FILE',
+  'node cli.mjs compare BEFORE AFTER',
+  'node cli.mjs plan EDITS BUDGET',
+  'node cli.mjs next FILE [LIMIT]',
+].join('\n');
+function write(value, status) {
+  console.log(JSON.stringify(value, null, 2));
+  process.exitCode = status;
+}
+function batch(raw, limit) {
+  const result = JSON.parse(review(raw));
+  if (!['match','mismatch','incomplete'].includes(result.status)) {
+    return write({status:result.status, next:[]}, 2);
+  }
+  const plan = JSON.parse(recommend_json(result.table, limit));
+  const byId = new Map(result.findings.map(row => [row.mask, row.status]));
+  const order = JSON.parse(raw).edits;
+  const probes = plan.next.map((mask, i) => ({
+    mask,
+    bits: order.map((_,bit)=>bit).filter(bit => mask & (1 << bit)),
+    check: i < plan.witness_blockers ? 'earlier-failure' : 'earlier-pass',
+    evidence: byId.get(mask) ?? 'missing',
+  }));
+  write({status:result.status, edit_order:order, ...plan, probes},
+    result.status === 'match' ? 0 : result.status === 'mismatch' ? 1 : 2);
+}
 function read(file) {
   const st=statSync(file);
   if(!st.isFile()||st.size>8*1024*1024) throw Error('Expected a file up to 8 MiB.');
   return new TextDecoder('utf-8',{fatal:true}).decode(readFileSync(file));
 }
 try {
-  if (args.length===3 && args[0]==='plan') {
+  if (args.length === 1 && args[0] === '--help') {
+    console.log(usage);
+  } else if (args[0] === 'next' && (args.length === 2 || args.length === 3)) {
+    const value = args[2] ?? '4';
+    if (!/^[1-9][0-9]{0,4}$/.test(value) || Number(value) > 65536) {
+      throw Error('Use a batch size between 1 and 65536.');
+    }
+    batch(read(args[1]), Number(value));
+  } else if (args.length===3 && args[0]==='plan') {
     const k=Number(args[1]), budget=Number(args[2]);
     if (![k,budget].every(Number.isSafeInteger)||k<1||k>16||budget<1||budget>65536)
       throw Error('Use 1..16 edits and 1..65536 observations.');
@@ -40,7 +75,7 @@ try {
       }
     }
     process.exitCode=r.status==='match'?0:r.status==='mismatch'?1:2;
-  } else throw Error('Usage: node cli.mjs [explain] FILE | node cli.mjs compare BEFORE AFTER | node cli.mjs plan EDITS BUDGET');
+  } else throw Error(usage);
 } catch (error) {
   console.error(error.message);
   process.exitCode=2;

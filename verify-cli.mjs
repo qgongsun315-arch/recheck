@@ -1,5 +1,8 @@
 import {spawnSync} from 'node:child_process';
 import {strict as assert} from 'node:assert';
+import {mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 const run=(status,...args)=>{
   const r=spawnSync(process.execPath,['cli.mjs',...args],{encoding:'utf8',timeout:15000});
   assert.equal(r.status,status,r.stderr+r.stdout);
@@ -18,4 +21,27 @@ assert.equal(JSON.parse(run(2,'compare',stale,'examples/java35.json')).status,'i
 assert.deepEqual(JSON.parse(run(0,'plan','3','4')),[0,7,1,2]);
 run(2,'plan','17','4');
 run(2,'missing-file.json');
+const dir=mkdtempSync(join(tmpdir(),'recheck-next-'));
+const data=JSON.parse(readFileSync(stale,'utf8'));
+const partial=join(dir,'partial.json');
+writeFileSync(partial,JSON.stringify({...data,cases:[data.cases[0],data.cases[3]]}));
+const first=JSON.parse(run(2,'next',partial,'1'));
+assert.deepEqual(first.next,[1]);
+assert.equal(first.probes[0].evidence,'missing');
+assert.deepEqual(first.probes[0].bits,[0]);
+const second=join(dir,'second.json');
+writeFileSync(second,JSON.stringify({...data,cases:data.cases.filter(t=>t.mask!==2)}));
+const definite=JSON.parse(run(1,'next',second));
+assert(definite.selection_proven && definite.unresolved===1 && definite.next.length===0);
+const unstable=join(dir,'unstable.json');
+const bad=structuredClone(data);
+bad.cases[3].clean_a.exit_code=1;
+writeFileSync(unstable,JSON.stringify(bad));
+const retry=JSON.parse(run(1,'next',unstable));
+assert.equal(retry.probes[0].evidence,'execution-error');
+assert.equal(retry.probes[0].check,'earlier-pass');
+assert.deepEqual(JSON.parse(run(0,'next',fixed)).next,[]);
+assert.equal(JSON.parse(run(2,'next','package.json')).status,'invalid-evidence');
+for (const size of ['-1','0','1.5','65537']) run(2,'next',partial,size);
+assert.match(run(0,'--help'),/next FILE/);
 console.log('PASS CLI regressions, explain mode, malformed inputs, plans and exit codes');
