@@ -105,7 +105,8 @@ def verify(dest, version):
     before, after = "examples/price-before.json", "examples/price-after.json"
     for code, args in [(1, ["effects", before]), (0, ["effects", after]), (1, [before]),
                        (0, ["compare", before, after]), (1, ["next", before]),
-                       (1, ["profile", "SS==SS====SS==SS"]), (0, ["plan", "3", "2"]),
+                       (1, ["profile", "SS==SS====SS==SS"]), (1, ["condition", "SS==SS====SS==SS", "0"]),
+                       (0, ["plan", "3", "2"]),
                        (1, ["locate", "examples/telemetry.json", "1"]),
                        (2, ["effects", before.replace("price-before.json", "../README.md")])]:
         observed = run(node + args, work, code)

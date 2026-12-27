@@ -1,5 +1,7 @@
 # Four-mask observations
 
+The [three-edit price case](price-before.json) and its [corrected run](price-after.json) are synthetic examples for the effects command. They are separate from the seven archived datasets.
+
 The seven archived four-mask datasets are listed below. A separate [synthetic two-mask telemetry sample](telemetry.json) demonstrates [per-channel localization](../GUIDE.md). It contains no hardware observations and is excluded from the archived observation count.
 
 Each JSON file is a sanitized local run with four rows (no edit, A, B, AB). Every row has its own baseline, incremental run and two clean runs. These are observations of controlled edits, not claims of upstream defects. The 112 original observations include no trials on real hardware.

@@ -10,9 +10,10 @@ node recheck.mjs effects examples/price-before.json
 node recheck.mjs compare examples/price-before.json examples/price-after.json
 node recheck.mjs locate examples/telemetry.json 1
 node recheck.mjs profile "SS==SS====SS==SS"
+node recheck.mjs condition "SS==SS====SS==SS" 0
 ```
 
-Run these individually. The expected exit codes are 0, 1, 0, 1, 1. A detected difference exits 1. An invalid or incomplete experiment with no established mismatch exits 2.
+Run these individually. The expected exit codes are 0, 1, 0, 1, 1, 1. A detected difference exits 1. An invalid or incomplete experiment with no established mismatch exits 2. The final command identifies bits 1 and 3 as a smallest sufficient set in this grid and gives a counterexample for dropping each one.
 
 **Bring your own files**. Compare four distinct outputs from successful runs. Save the baseline, apply a change, then collect the incremental output and two independent clean builds of that same change. Use deterministic values with a stable input, probe and environment.
 

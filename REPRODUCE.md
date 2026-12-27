@@ -22,7 +22,7 @@ Use `python3` instead of `python` on systems that require it. For a fixed review
 python -I reproduce.py --projects --out runs/first
 ```
 
-For all integrations in 0.5.0, replace `--projects` with `--all`. This adds the pinned doit wheel and the two-package MoonBit application. The expanded receipt uses `recheck-trial/v2`. It includes the first suggested probe and both direct file verdicts. The quick and original project commands retain the v1 format. Always report the actual revision. An older invitation using a fixed commit should be reproduced at that commit.
+For the original four extended integrations introduced in 0.5.0, replace `--projects` with `--all`. This adds the pinned doit wheel and the two-package MoonBit application. The expanded receipt uses `recheck-trial/v2`. It includes the first suggested probe and both direct file verdicts. The quick and original project commands retain the v1 format. Always report the actual revision. An older invitation using a fixed commit should be reproduced at that commit.
 
 The raw inputs and comparisons are in `runs/first/packaging/` and `runs/first/commons_lang/`. The compact summary is `runs/first/receipt.json`. Each case uses four observations, including two fresh references. The runner also repeats the original 32-observation local control. Individually generated compiler outputs stay in fresh system temporary directories. The tool never publishes anything.
 
@@ -41,6 +41,17 @@ python -I reproduce.py --all --wheel /path/to/packaging-26.3-py3-none-any.whl --
 Use an output path outside the checkout or inside the ignored `runs/` directory. Keep the checkout unchanged until the receipt is produced. A dirty checkout is marked `+changes`. The report intentionally omits user names and local paths.
 
 See [Python source and checks](integration/packaging/README.md) and [Java source and checks](integration/commons_lang/README.md) for the release URLs, required filenames, expected observations and limitations.
+
+## Optional TypeScript experiment and standalone CLI
+
+The separate [compiler experiment](integration/typescript/) provides a fresh comparison, a 16-configuration table and eight formatting controls. It does not modify the original receipt format. Run `moon build --target js` first. The command downloads one pinned TypeScript distribution unless you pass a local `--tarball` file.
+
+```sh
+python -I integration/typescript/replay.py --out runs/ts --factorial --styles
+python -I build-cli.py --out runs/release
+```
+
+To rebuild the standalone ZIP, set `MOON_HOME` to the toolchain root containing the standard library's LICENSE and NOTICE. The packer uses the JS release target, performs no registry uploads and runs the CLI in a fresh directory. Users of the [published bundle](https://github.com/qgongsun315-arch/recheck/releases/tag/v0.6.0) only need Node.js 20+. Compare its SHA-256 with the accompanying checksum before opening it.
 
 ## Test the release without relying on the registry
 

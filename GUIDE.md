@@ -1,6 +1,43 @@
-# Recheck 0.5 · 实际接入
+# Recheck 0.6 · 实际接入
 
 在源码根目录先执行 `moon build --target js`。命令行不执行证据中的脚本、路径或命令。除非另有说明，0 代表通过，1 代表观察到差异，2 代表输入无效或无法作出可靠判定。已知存在差异的非完整矩阵仍返回 1，此时必须同时看缺失数和结论范围。
+
+## Did the extra edit actually restore the expected output?
+
+Use `node cli.mjs effects examples/price-before.json`. The example intentionally exits 1. Hold every other edit fixed and toggle just one bit. There are k × 2^(k−1) neighboring pairs. The report counts the directions separately for each bit. Missing or invalid observations are unresolved. A rejected control suppresses all edit comparisons.
+
+| Failure → pass | What the observations allow you to say |
+| --- | --- |
+| `stable-target` | The two clean pairs agree across both edits, and exchanging reference pairs preserves both verdicts. |
+| `unchanged-output` | The targets are separated. The old output agrees with the new output and passes against the new references. It may have stayed stale. |
+| `changed-target` | Both the target and the incremental output differ. Inspect the edit before attributing the pass. |
+| `boundary` | The reference bands overlap only partly, or swapping evidence changes the verdict. The attribution remains ambiguous. |
+
+“Agree” means matching states and numeric differences within the configured tolerances. These are associations, not proof of a causal mechanism. Each category shows one representative pair per edit by the smallest starting set and then mask ID. The counts include every eligible pair.
+
+单改 A 时期待 200，增量仍是 100。加 B 后目标仍是 200，增量变为 200。加 C 后目标回到 100，增量也为 100。两种组合都显示通过，含义不同。对照前后完整矩阵才能判断修复是否成立。
+
+## Compare configurations · 配置交互
+
+`node cli.mjs profile "SS==SS====SS==SS"` examines a fixed probe across four binary settings. Index zero now means configuration zero, **not** the unedited control. Each configuration needs its own checked control. Collect the same probe with all settings except the chosen factors held fixed. Use `?` for an absent or inconclusive run. The command summarizes a supplied table and cannot authenticate its origin.
+
+A square holds all but two settings fixed. If changing either one flips the verdict and changing both restores it, the square is a crossover. Both S and D count as failure. A missing corner excludes that square from the observed total. `first_corner` is the first mask with both bits zero in an observed crossover, or −1 if none was seen. This search costs O(k² × 2^k) time for up to 16 settings. No crossover does not rule out other interactions.
+
+[TypeScript 的完整例子](integration/typescript/)中，16 项依次对应配置编号 0 至 15。位 1 和位 3 组成四个可比方格，每个方格里都出现了结果翻转。部分记录不足时，未判定的方格单独统计。这个分析只适用于每个因素有两个水平的实验。
+
+## Smallest sufficient condition · 最小复现条件
+
+```sh
+node cli.mjs condition "SS==SS====SS==SS" 0
+```
+
+Start from an observed failure at configuration 0. The result fixes bits 1 and 3 at zero. Configurations 0, 1, 4 and 5 all fail. Releasing bit 1 admits a passing example at 2. Releasing bit 3 admits one at 8. These counterexamples establish that this set is irreducible. To establish **minimum cardinality** the solver also compares every other subset of settings.
+
+The condition matches a configuration i when `(i & fixed_mask) == levels`. Among sufficient masks containing the chosen anchor, prefer fewer fixed bits, then the smaller mask ID. A free set is safe to report only if it contains no differences leading from the anchor to a pass or an unknown. Recheck indexes each such difference by its XOR mask, then propagates blockers over subsets. The cost is O(k × 2^k) time and O(2^k) space, including for tables with nonmonotone failures.
+
+The upper bound `minimum_bits` counts the fixed bits in the best fully measured condition. The lower bound allows every unknown to fail. Equal bounds establish the minimum size, while `selection_proven` additionally requires the same mask under both assumptions. A missing blocker signals absent evidence. This describes **the measured grid**. It cannot identify a universal cause. The command exits 1 on an observed failing anchor, 2 for invalid or unobserved anchors.
+
+可以把这个命令理解为「从一次失败出发，最少固定几个设置，剩下的随便换仍然会失败？」。如果有缺测项，报告会把最乐观和已验证的结果分开。这里的「随便换」只限表中列出的水平与范围。
 
 ## Four files · 单次改动
 

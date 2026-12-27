@@ -16,6 +16,10 @@
 | Cross-platform CI | Check with warnings denied, build, test debug and release, then run the CLI and oracle checks | Windows and Linux run all four backends. Intel macOS uses JS and Wasm GC. Each job fetches the pinned toolchain and builds Recheck from source. |
 | Adaptive plan | `node verify-next.mjs` | 16,384 partial tables, each checked at three limits and across a combined 279,936 completions |
 | File comparison | `node verify-artifacts.mjs` | Independent output bytes, aliases, disagreement, empty artifacts and late changes |
+| Neighbor effects and factor interactions | `node verify-effects.mjs` | Enumerate 65,536 partial and complete profiles, 512 randomized observation suites and the 16-factor limit |
+| Minimum reproduction conditions | `node verify-conditions.mjs` | Explicitly enumerate completions at 17,496 observed failures and check every returned blocker |
+| Compiler case | `python -I integration/typescript/replay.py --out runs/ts --factorial --styles` | Real runtime exports plus the emitted files list, with 16 settings and eight formatting controls |
+| Standalone distribution | `python -I build-cli.py --out runs/release` | Build, extract and run the ZIP in a separate directory, including source parity and a single-file demonstration |
 | Large evidence | `node verify-streams.mjs --large` | Seven bundled matrices, 49 paired checks, two generated 65,536-row streams and a single recovered mask |
 | Package import | `python -I verify-consumer.py` | Compare a new Mooncakes archive with tracked files, then use its public API from another module |
 | Point coverage | `python -I verify-coverage.py` | Collect fresh Wasm GC instrumentation logs and run the example separately |
@@ -27,6 +31,10 @@ The exhaustive checks use overlapping tables and should not be counted as distin
 ## How to read the numbers
 
 The point report prints totals for the tests alone and for those tests plus the checked example process. It checks the file list against the library and command sources. It measures instrumented MoonBit locations on Wasm GC. It does not measure the host scripts, every possible path, speed, external usage or a competition score. The package and coverage scripts expect a clean source checkout. The consumer uses a separate module in a temporary local workspace. Installation from the public registry is a separate check.
+
+## Download verification
+
+The generated JS may differ across compiler builds even when the tested outputs agree. Each host builds its own archive from the same sources. A separate manual workflow verifies the **published** ZIP against one pinned SHA-256 before testing it on clean hosts without MoonBit. Run the same check locally with `python -I verify-download.py --sha256 DIGEST`, substituting the reviewed digest. To avoid downloading, append `--file PATH` for a local ZIP.
 
 ## macOS coverage
 

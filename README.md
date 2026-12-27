@@ -8,6 +8,39 @@
 
 [浏览器快检](https://qgongsun315-arch.github.io/recheck/try/) · [Interactive matrix](https://qgongsun315-arch.github.io/recheck/?lang=en) · [Mooncakes](https://mooncakes.io/docs/qgongsun315-arch/recheck) · [验收与报告](ACCEPTANCE.md)
 
+## Try it in under a minute
+
+Download the [standalone ZIP and checksum](https://github.com/qgongsun315-arch/recheck/releases/tag/v0.6.0), extract it and run the commands below. Only Node.js 20+ is needed. The ZIP contains the MoonBit engine compiled to JavaScript. [Standalone guide](CLI.md)
+
+```sh
+node recheck.mjs demo
+node recheck.mjs effects examples/price-before.json
+node recheck.mjs compare examples/price-before.json examples/price-after.json
+```
+
+The first command runs a synthetic example. The second intentionally exits 1. In one passing combination the output updates to 200. In another the price cap changes the expected result back to 100 while the old output stays in place. The last command checks the actual intervention across all eight cases.
+
+快速试用只需 Node。解压后运行第一条命令即可。第二条命令会区分「预期不变，输出更新」和「输出未变，预期改了」。第三条命令用完整证据检查修复。若还没有下载包，也可用源码执行下方步骤，将命令中的 `recheck.mjs` 换成 `cli.mjs`。
+
+## A real compiler case
+
+A class exists in the definition and the middle re-export, but is missing from the final JavaScript module. The TypeScript compiler exits 0. A comment in the final module can hide the discrepancy. We reproduced the behavior reported in [TypeScript #65962](https://github.com/microsoft/TypeScript/issues/65962) using our own fixture and compared 16 configurations.
+
+**One setting at a time, both levels had the same failure rate.** Looking at pairs revealed an interaction between the middle source file's line endings and the compiler output option. Source formatting also matters. [Reproduce the experiment, read the controls and see the limits](integration/typescript/).
+
+```sh
+moon build --target js
+python -I integration/typescript/replay.py --out runs/ts --factorial --styles
+```
+
+The following query starts from a failing configuration. It finds the smallest set of settings that guarantees a discrepancy across the measured grid and returns a counterexample for dropping each setting.
+
+```sh
+node cli.mjs condition "SS==SS====SS==SS" 0
+```
+
+The result fixes bits 1 and 3 to LF. The other two bits can vary. Configuration 2 or 8 shows why neither selected bit can be dropped. This query intentionally exits 1. [Proof, missing observations and interpretation](GUIDE.md).
+
 ## Try a real build
 
 Check out the source and use the repository root. Prerequisites are MoonBit, Node.js 20+ and CPython 3.10+. CI pins `moonc 1.0.0-rc3+59b6157b9`. On Unix use `python3` if needed. Choose a fresh output directory on each run.
@@ -54,10 +87,10 @@ For multiple samples, `node cli.mjs locate examples/telemetry.json 1` reports th
 
 ## Install the MoonBit library
 
-To use 0.5.0 from the registry after publication, run this in a separate module.
+Use a separate consumer module. The following example is compiled against the release file set in CI.
 
 ```sh
-moon add qgongsun315-arch/recheck@0.5.0
+moon add qgongsun315-arch/recheck@0.6.0
 ```
 
 Merge this import into the consumer's `moon.pkg`.
@@ -92,7 +125,7 @@ python -I reproduce.py
 python -I reproduce.py --all --out runs/full
 ```
 
-The first command uses local tools and repeats 32 CPython observations. The second also runs all four integrations below. It needs JDK 17+ and network access or [pinned offline inputs](REPRODUCE.md). The original `--projects` option still runs just the two original upstream integrations plus the quick checks.
+The first command uses local tools and repeats 32 CPython observations. The second also runs the four integrations below. TypeScript is an independent, opt-in command above. It needs JDK 17+ and network access or [pinned offline inputs](REPRODUCE.md). The original `--projects` option still runs just the two original upstream integrations plus the quick checks.
 
 | Integration | Controlled change | Observations |
 | --- | --- | ---: |
@@ -115,6 +148,6 @@ These controlled examples exercise selected behavior. They do not establish defe
 
 Input IDs come from the collector. Recheck compares the IDs and supplied observations and cannot authenticate the collection process. Two matching references cannot rule out a common error. Only the observed dimensions are checked. No result here certifies hardware or runtime safety.
 
-The first three commits explicitly import the source subsets of three earlier local snapshots (0.0.1, 0.2.0 and 0.3.0). Their dates are import dates. The subsequent changes include new regression tests and checks for 0.4.0. Development, testing and documentation were assisted by OpenAI Codex. Automated runs are not independent human reviews.
+The first three commits explicitly import the source subsets of three earlier local snapshots (0.0.1, 0.2.0 and 0.3.0). Their dates are import dates. Later work includes artifact comparison, streaming, drift localization, effect classification and a standalone CLI. Development, testing and documentation were assisted by OpenAI Codex. Automated runs are not independent human reviews.
 
 The project is licensed under [Apache-2.0](LICENSE). Third-party names refer to the upstream tools or inputs used for testing. The repository contains sanitized observations and original test fixtures, not those upstream source trees.
