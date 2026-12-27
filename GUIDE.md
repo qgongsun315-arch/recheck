@@ -37,6 +37,15 @@ The condition matches a configuration i when `(i & fixed_mask) == levels`. Among
 
 The upper bound `minimum_bits` counts the fixed bits in the best fully measured condition. The lower bound allows every unknown to fail. Equal bounds establish the minimum size, while `selection_proven` additionally requires the same mask under both assumptions. A missing blocker signals absent evidence. This describes **the measured grid**. It cannot identify a universal cause. The command exits 1 on an observed failing anchor, 2 for invalid or unobserved anchors.
 
+Before the subset fold, Recheck checks mandatory settings. If a one-bit neighbor passes, every sufficient condition must fix that bit. The conservative bound must also fix a bit leading to an unobserved neighbor. When both sets of mandatory bits suffice, one linear scan certifies the answer without materializing the subset table. The general algorithm handles interactions that require wider changes.
+
+For large tables or shells with argument-length limits, store the cells as one line of UTF-8 text and use the file option. A single final LF or CRLF is accepted. Blank lines and padded cells are invalid.
+
+```sh
+node cli.mjs profile --file settings.txt
+node cli.mjs condition --file settings.txt 0
+```
+
 可以把这个命令理解为「从一次失败出发，最少固定几个设置，剩下的随便换仍然会失败？」。如果有缺测项，报告会把最乐观和已验证的结果分开。这里的「随便换」只限表中列出的水平与范围。
 
 ## Four files · 单次改动

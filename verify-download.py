@@ -35,6 +35,10 @@ def smoke(directory, version):
     profile = json.loads(call(1, "profile", "SS==SS====SS==SS"))
     case = json.loads(call(1, "condition", "SS==SS====SS==SS", "0"))
     check(case["fixed_mask"] == 10 and case["matched_failures"] == 4, "Minimum settings")
+    cfg = directory / "settings.txt"
+    cfg.write_bytes(b"SS==SS====SS==SS" * 4096 + b"\r\n")
+    large = json.loads(call(1, "condition", "--file", cfg, "0"))
+    check(large["matched_failures"] == 16384, "Full-size profile through a file")
     check([(p["bit_a"], p["bit_b"], p["crossovers"]) for p in profile["interactions"]
            if p["crossovers"]] == [(1, 3, 4)], "Interaction")
     check(json.loads(call(2, "profile", "=?"))["unresolved"] == 1, "Incomplete matrix")

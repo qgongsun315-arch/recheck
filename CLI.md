@@ -17,6 +17,8 @@ Run these individually. The expected exit codes are 0, 1, 0, 1, 1, 1. A detected
 
 **Bring your own files**. Compare four distinct outputs from successful runs. Save the baseline, apply a change, then collect the incremental output and two independent clean builds of that same change. Use deterministic values with a stable input, probe and environment.
 
+For long configuration tables, use `node recheck.mjs profile --file settings.txt` or `node recheck.mjs condition --file settings.txt 0`. Store the cells on one line to avoid operating-system argument limits.
+
 ```sh
 node recheck.mjs files baseline.txt incremental.txt clean-a.txt clean-b.txt
 ```

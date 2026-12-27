@@ -47,6 +47,18 @@ test "a minimum count can be certain even if the mask could change" {
 }
 
 ///|
+test "two-setting changes can block a cube when every neighbor still fails" {
+  let c = condition("SSS=S===", 0).unwrap()
+  assert_eq(c.fixed_mask, 3)
+  assert_eq(c.matched_failures, 2)
+  assert_eq(c.blockers[0].configuration, 5)
+  assert_eq(c.blockers[1].configuration, 6)
+  let shifted = condition("====S=SS", 7).unwrap()
+  assert_eq(shifted.fixed_mask, 6)
+  assert_eq(shifted.blockers[1].configuration, 2)
+}
+
+///|
 test "condition is defined only at a valid failing anchor" {
   for invalid in ["", "S", "S=", "S?", "SDD", "S!", String::make(65537, 'S')] {
     if invalid == "S=" || invalid == "S?" {

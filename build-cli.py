@@ -102,6 +102,9 @@ def verify(dest, version):
     require(run(node + ["--version"], single) == version, "Version mismatch")
     require("recovered mask 1 across 8 cases" in run(node + ["demo"], single), "Single-file demo")
     require("node recheck.mjs effects" in run(node + ["--help"], single), "Stale help")
+    (single / "settings.txt").write_bytes(b"SS==SS====SS==SS" * 4096 + b"\n")
+    report = json.loads(run(node + ["condition", "--file", "settings.txt", "0"], single, 1))
+    require(report["matched_failures"] == 16384, "Large profile through file")
     before, after = "examples/price-before.json", "examples/price-after.json"
     for code, args in [(1, ["effects", before]), (0, ["effects", after]), (1, [before]),
                        (0, ["compare", before, after]), (1, ["next", before]),

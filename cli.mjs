@@ -13,7 +13,9 @@ const usage = [
   'node cli.mjs compare BEFORE AFTER',
   'node cli.mjs effects FILE',
   'node cli.mjs profile CELLS',
+  'node cli.mjs profile --file CELLS.txt',
   'node cli.mjs condition CELLS FAILING_INDEX',
+  'node cli.mjs condition --file CELLS.txt FAILING_INDEX',
   'node cli.mjs locate FILE MASK',
   'node cli.mjs plan EDITS BUDGET',
   'node cli.mjs next FILE [LIMIT]',
@@ -76,6 +78,20 @@ function read(file) {
   if(!st.isFile()||st.size>8*1024*1024) throw Error('Expected a file up to 8 MiB.');
   return new TextDecoder('utf-8',{fatal:true}).decode(readFileSync(file));
 }
+function gridInput(tokens) {
+  if (tokens.length === 1 && tokens[0] !== '--file') return tokens[0];
+  if (tokens.length === 2 && tokens[0] === '--file') {
+    try {
+      const text = read(tokens[1]);
+      // Permit one final LF or CRLF, never collapse missing or padded cells.
+      if (text.endsWith('\r\n')) return text.slice(0,-2);
+      return text.endsWith('\n') ? text.slice(0,-1) : text;
+    } catch {
+      throw Error('Expected a readable UTF-8 profile file.');
+    }
+  }
+  throw Error(usage);
+}
 try {
   if (args.length === 1 && args[0] === 'demo') {
     demo();
@@ -83,14 +99,15 @@ try {
     console.log(VERSION);
   } else if (args.length === 1 && args[0] === '--help') {
     console.log(usage);
-  } else if (args[0] === 'condition' && args.length === 3) {
-    if (!/^(0|[1-9][0-9]{0,4})$/.test(args[2]) || Number(args[2]) > 65535)
+  } else if (args[0] === 'condition' && args.length >= 3) {
+    const index = args.at(-1);
+    if (!/^(0|[1-9][0-9]{0,4})$/.test(index) || Number(index) > 65535)
       throw Error('Expected a decimal configuration index.');
-    const data = JSON.parse(condition_json(args[1],Number(args[2])));
+    const data = JSON.parse(condition_json(gridInput(args.slice(1,-1)),Number(index)));
     if (!data) throw Error('Use a valid configuration table and an observed S or D index.');
     write(data, 1);
-  } else if (args[0] === 'profile' && args.length === 2) {
-    const data = JSON.parse(profile_json(args[1]));
+  } else if (args[0] === 'profile' && args.length >= 2) {
+    const data = JSON.parse(profile_json(gridInput(args.slice(1))));
     if (!data) throw Error('Use a power-of-two table of =, S, D or ? with 2 to 65536 cells.');
     write(data, data.failures ? 1 : data.unresolved ? 2 : 0);
   } else if (args[0] === 'effects' && args.length === 2) {

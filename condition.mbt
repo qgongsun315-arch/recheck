@@ -62,17 +62,50 @@ pub fn condition(cells : String, anchor : Int32) -> Condition? {
   if symptom != b'S'.to_uint16() && symptom != b'D'.to_uint16() {
     return None
   }
+  let all = n - 1
+  let k = all.popcnt()
+  // If changing one bit alone breaks the symptom, any sufficient condition
+  // must fix it. Missing one-bit neighbors are mandatory only for the
+  // conservative bound. Check these bounds before doing the subset fold.
+  let mut hard = 0
+  let mut soft = 0
+  for bit in 0..<k {
+    let flag = 1 << bit
+    let neighbor = cells[anchor ^ flag]
+    if neighbor == b'='.to_uint16() {
+      hard = hard | flag
+      soft = soft | flag
+    } else if neighbor == b'?'.to_uint16() {
+      hard = hard | flag
+    }
+  }
+  let mut sufficient = true
+  let witnesses = Array::make(k, -1)
+  for j in 0..<n {
+    let code = cells[j]
+    if code == b'='.to_uint16() || code == b'?'.to_uint16() {
+      let delta = j ^ anchor
+      let forced = delta & hard
+      if forced == 0 || (code == b'='.to_uint16() && (delta & soft) == 0) {
+        sufficient = false
+      } else if forced.popcnt() == 1 {
+        let bit = forced.ctz()
+        witnesses[bit] = combine_blocker(witnesses[bit], j, cells)
+      }
+    } else if code != b'S'.to_uint16() && code != b'D'.to_uint16() {
+      return None
+    }
+  }
+  if sufficient {
+    return Some(condition_result(cells, anchor, hard, soft, witnesses))
+  }
   let blockers = Array::make(n, -1)
   for j in 0..<n {
     let code = cells[j]
     if code == b'='.to_uint16() || code == b'?'.to_uint16() {
       blockers[j ^ anchor] = j
-    } else if code != b'S'.to_uint16() && code != b'D'.to_uint16() {
-      return None
     }
   }
-  let all = n - 1
-  let k = all.popcnt()
   for bit in 0..<k {
     let flag = 1 << bit
     for free in 0..<n {
@@ -98,13 +131,28 @@ pub fn condition(cells : String, anchor : Int32) -> Condition? {
       optimistic = fixed
     }
   }
+  for bit in 0..<k {
+    witnesses[bit] = blockers[(all ^ certified) | (1 << bit)]
+  }
+  Some(condition_result(cells, anchor, certified, optimistic, witnesses))
+}
+
+///|
+fn condition_result(
+  cells : String,
+  anchor : Int32,
+  certified : Int32,
+  optimistic : Int32,
+  witnesses : Array[Int32],
+) -> Condition {
   let evidence = []
+  let k = witnesses.length()
   for bit in 0..<k {
     let flag = 1 << bit
     if (certified & flag) == 0 {
       continue
     }
-    let account = blockers[(all ^ certified) | flag]
+    let account = witnesses[bit]
     // Minimality ensures that releasing the bit admits a non-failure.
     evidence.push({
       bit,
@@ -112,7 +160,7 @@ pub fn condition(cells : String, anchor : Int32) -> Condition? {
       missing: cells[account] == b'?'.to_uint16(),
     })
   }
-  Some({
+  {
     anchor,
     fixed_mask: certified,
     levels: anchor & certified,
@@ -122,7 +170,7 @@ pub fn condition(cells : String, anchor : Int32) -> Condition? {
     minimum_proven: certified.popcnt() == optimistic.popcnt(),
     selection_proven: certified == optimistic,
     blockers: evidence,
-  })
+  }
 }
 
 ///|
