@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Inspect only. No child process, path lookup inside the evidence, or network.
 import { readFileSync, statSync } from 'node:fs';
+import { checkFiles } from './artifacts.mjs';
 import { review, budget_plan, compare_runs, gaps_json, recommend_json } from './_build/js/debug/build/recheck.js';
 const args = process.argv.slice(2);
 const usage = [
@@ -8,6 +9,7 @@ const usage = [
   'node cli.mjs compare BEFORE AFTER',
   'node cli.mjs plan EDITS BUDGET',
   'node cli.mjs next FILE [LIMIT]',
+  'node cli.mjs files BASE INCREMENTAL CLEAN_A CLEAN_B',
 ].join('\n');
 function write(value, status) {
   console.log(JSON.stringify(value, null, 2));
@@ -38,6 +40,10 @@ function read(file) {
 try {
   if (args.length === 1 && args[0] === '--help') {
     console.log(usage);
+  } else if (args[0] === 'files') {
+    const data = checkFiles(args.slice(1));
+    write(data, data.status === 'match' ? 0 :
+      ['stale-suspect','diverged'].includes(data.status) ? 1 : 2);
   } else if (args[0] === 'next' && (args.length === 2 || args.length === 3)) {
     const value = args[2] ?? '4';
     if (!/^[1-9][0-9]{0,4}$/.test(value) || Number(value) > 65536) {
