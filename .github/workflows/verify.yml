@@ -66,7 +66,11 @@ jobs:
         if: runner.os == 'Linux'
         run: node verify-streams.mjs --large
       - name: Validate the archive and import it from another module
+        if: env.TARGET == 'all'
         run: python -I verify-consumer.py
+      - name: Import the same source file set from another module on Intel
+        if: env.TARGET != 'all'
+        run: python -I verify-consumer.py --from-source
       - name: Run packaging, Commons Lang, doit and a MoonBit application
         run: python -I reproduce.py --all --out runs/ci
       - name: Show the sanitized receipt in the run summary

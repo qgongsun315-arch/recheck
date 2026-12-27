@@ -1,4 +1,6 @@
-"""Build our archive from a clean Git checkout and test an unrelated consumer."""
+"""Build our archive from a clean checkout and exercise the API in a separate module."""
+import argparse
+import hashlib
 from pathlib import Path
 import json
 import os
@@ -66,38 +68,55 @@ def run(directory, *args):
     return proc.stdout
 
 
-def unpack(release, dest):
+def unpack(release, dest, from_source):
     # Never run a package supplied by the caller. Only extract files whose
     # names and contents agree with this checkout. Hidden CI files stay out.
     listing = run(ROOT, "git", "ls-files", "-z").decode("utf-8").split("\0")
     expected = {p for p in listing if p and not p.startswith(".")}
     require("LICENSE" in expected and "moon.mod" in expected and "next.mbt" in expected,
             "Run from the root of a complete source checkout")
-    run(ROOT, "moon", "package")
-    archive = ROOT / "_build" / "publish" / (MODULE.replace("/", "-") + "-" + release + ".zip")
-    with zipfile.ZipFile(archive) as z:
-        require(z.testzip() is None, "Archive checksum failure")
-        names = z.namelist()
-        require(set(names) == expected and len(names) == len(expected),
-                f"Unexpected archive contents ({len(set(names) ^ expected)} differences)")
-        for path in names:
-            data = z.read(path)
-            require(data.replace(b"\r\n", b"\n") == (ROOT / path).read_bytes().replace(b"\r\n", b"\n"),
-                    "Archive content differs from source")
-        z.extractall(dest)
-    return len(expected)
+    if from_source:
+        # Intel's portable compiler ships without the native registry client.
+        # Exercise a second module against the release file set in this case.
+        for name in expected:
+            target = dest / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes((ROOT / name).read_bytes())
+    else:
+        run(ROOT, "moon", "package")
+        archive = ROOT / "_build" / "publish" / (MODULE.replace("/", "-") + "-" + release + ".zip")
+        with zipfile.ZipFile(archive) as z:
+            require(z.testzip() is None, "Archive checksum failure")
+            names = z.namelist()
+            require(set(names) == expected and len(names) == len(expected),
+                    f"Unexpected archive contents ({len(set(names) ^ expected)} differences)")
+            z.extractall(dest)
+    pairs = []
+    for path in sorted(expected):
+        data = (dest / path).read_bytes().replace(b"\r\n", b"\n")
+        require(data == (ROOT / path).read_bytes().replace(b"\r\n", b"\n"),
+                "Release content differs from source")
+        pairs.append((path, hashlib.sha256(data).hexdigest()))
+    manifest = hashlib.sha256(json.dumps(pairs, separators=(",", ":")).encode()).hexdigest()
+    print("Release file manifest SHA-256", manifest)
+    return len(pairs)
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--from-source", action="store_true",
+                        help="test the source file set when the portable toolchain lacks mooncake")
+    args = parser.parse_args()
     release = version()
     work = Path(tempfile.mkdtemp(prefix="rc-consumer-", dir=os.environ.get("RUNNER_TEMP")))
-    files = unpack(release, work / "library")
+    files = unpack(release, work / "library", args.from_source)
     make_consumer(work / "client", release)
     run(work, "moon", "work", "init", "library", "client")
     for backend in ("js", "wasm-gc"):
         res = run(work / "client", "moon", "test", ".", "--target", backend, "--deny-warn")
         require(b"Total tests: 2, passed: 2, failed: 0." in res, "Expected both consumer checks")
-    print(f"PASS {MODULE}@{release}, {files} verified archive files, "
+    mode = "source" if args.from_source else "archive"
+    print(f"PASS {MODULE}@{release}, {files} verified {mode} files, "
           "external module imported and tested on JS and Wasm GC")
 
 
