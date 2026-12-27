@@ -2,6 +2,7 @@
 // Inspect only. No child process, path lookup inside the evidence, or network.
 import { readFileSync, statSync } from 'node:fs';
 import { checkFiles } from './artifacts.mjs';
+import { reviewStream, compareStreams } from './streams.mjs';
 import { review, budget_plan, compare_runs, gaps_json, recommend_json } from './_build/js/debug/build/recheck.js';
 const args = process.argv.slice(2);
 const usage = [
@@ -10,6 +11,8 @@ const usage = [
   'node cli.mjs plan EDITS BUDGET',
   'node cli.mjs next FILE [LIMIT]',
   'node cli.mjs files BASE INCREMENTAL CLEAN_A CLEAN_B',
+  'node cli.mjs stream FILE.jsonl [LIMIT]',
+  'node cli.mjs compare-stream BEFORE.jsonl AFTER.jsonl',
 ].join('\n');
 function write(value, status) {
   console.log(JSON.stringify(value, null, 2));
@@ -44,12 +47,19 @@ try {
     const data = checkFiles(args.slice(1));
     write(data, data.status === 'match' ? 0 :
       ['stale-suspect','diverged'].includes(data.status) ? 1 : 2);
-  } else if (args[0] === 'next' && (args.length === 2 || args.length === 3)) {
+  } else if (args[0] === 'compare-stream' && args.length === 3) {
+    const data = compareStreams(args[1], args[2]);
+    write(data, ['recovered','unchanged'].includes(data.status) ? 0 : data.status === 'inconclusive' ? 2 : 1);
+  } else if (['next','stream'].includes(args[0]) && (args.length === 2 || args.length === 3)) {
     const value = args[2] ?? '4';
     if (!/^[1-9][0-9]{0,4}$/.test(value) || Number(value) > 65536) {
       throw Error('Use a batch size between 1 and 65536.');
     }
-    batch(read(args[1]), Number(value));
+    if (args[0] === 'next') batch(read(args[1]), Number(value));
+    else {
+      const data = reviewStream(args[1],Number(value));
+      write(data, data.status === 'match' ? 0 : data.status === 'mismatch' ? 1 : 2);
+    }
   } else if (args.length===3 && args[0]==='plan') {
     const k=Number(args[1]), budget=Number(args[2]);
     if (![k,budget].every(Number.isSafeInteger)||k<1||k>16||budget<1||budget>65536)

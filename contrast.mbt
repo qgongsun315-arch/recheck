@@ -57,11 +57,16 @@ fn comparable(x : Trial, y : Trial, tol : Array[Double]) -> String {
 }
 
 ///|
+fn same_layout(before : Suite, after : Suite) -> Bool {
+  before.edits == after.edits &&
+  before.fields == after.fields &&
+  before.abs_tol == after.abs_tol &&
+  before.samples == after.samples
+}
+
+///|
 pub fn contrast(before : Suite, after : Suite) -> Comparison {
-  if before.edits != after.edits ||
-    before.fields != after.fields ||
-    before.abs_tol != after.abs_tol ||
-    before.samples != after.samples {
+  if !same_layout(before, after) {
     return blocked("layout")
   }
   guard analyze(before) is Some(left) else { return blocked("invalid-before") }
@@ -79,16 +84,24 @@ pub fn contrast(before : Suite, after : Suite) -> Comparison {
   for t in after.cases {
     b[t.mask] = t
   }
-  let recovered = []
-  let regressed = []
-  let remaining = []
   for mask in 0..<left.table.length() {
     let why = comparable(a[mask], b[mask], before.abs_tol)
     if why != "" {
       return blocked(why)
     }
-    let old_ok = left.table[mask] == b'='.to_uint16()
-    let new_ok = right.table[mask] == b'='.to_uint16()
+  }
+  compare_tables(left.table, right.table)
+}
+
+///|
+/// Called only after the two complete, same-layout tables were aligned.
+fn compare_tables(left : String, right : String) -> Comparison {
+  let recovered = []
+  let regressed = []
+  let remaining = []
+  for mask in 0..<left.length() {
+    let old_ok = left[mask] == b'='.to_uint16()
+    let new_ok = right[mask] == b'='.to_uint16()
     if !old_ok && new_ok {
       recovered.push(mask)
     }
@@ -114,7 +127,7 @@ pub fn contrast(before : Suite, after : Suite) -> Comparison {
     recovered,
     regressed,
     remaining,
-    compared: left.table.length(),
+    compared: left.length(),
   }
 }
 

@@ -77,14 +77,9 @@ pub fn analyze(s : Suite) -> Report? {
         measured
       }
       findings.push(f)
-      codes[mask] = match f.status {
-        "match" => '='
-        "stale-suspect" => 'S'
-        "diverged" => 'D'
-        _ => {
-          unknown += 1
-          '?'
-        }
+      codes[mask] = outcome_code(f)
+      if codes[mask] == '?' {
+        unknown += 1
       }
     }
   }
@@ -93,15 +88,7 @@ pub fn analyze(s : Suite) -> Report? {
   let masking = if witness > 0 { masking_case(table, witness) } else { -1 }
   let gaps = proof_gaps(table)
   let missing = n - s.cases.length()
-  let status = if witness == -2 {
-    "invalid-control"
-  } else if witness > 0 {
-    "mismatch"
-  } else if missing + unknown > 0 {
-    "incomplete"
-  } else {
-    "match"
-  }
+  let status = verdict(witness, missing + unknown)
   Some({
     status,
     table,
@@ -123,7 +110,30 @@ pub fn analyze(s : Suite) -> Report? {
 }
 
 ///|
-fn decode_suite(raw : String) -> Suite raise {
+fn outcome_code(f : Finding) -> Char {
+  match f.status {
+    "match" => '='
+    "stale-suspect" => 'S'
+    "diverged" => 'D'
+    _ => '?'
+  }
+}
+
+///|
+fn verdict(witness : Int32, unresolved : Int32) -> String {
+  if witness == -2 {
+    "invalid-control"
+  } else if witness > 0 {
+    "mismatch"
+  } else if unresolved > 0 {
+    "incomplete"
+  } else {
+    "match"
+  }
+}
+
+///|
+fn decode_value(raw : String) -> @json.Json raise {
   let v = @json.parse(
     raw[:],
     reject_duplicate_keys=true,
@@ -132,7 +142,12 @@ fn decode_suite(raw : String) -> Suite raise {
   if !sound_numbers(v, false) {
     fail("non-integral build metadata or a number outside the supported range")
   }
-  @json.from_json(v)
+  v
+}
+
+///|
+fn decode_suite(raw : String) -> Suite raise {
+  @json.from_json(decode_value(raw))
 }
 
 ///|

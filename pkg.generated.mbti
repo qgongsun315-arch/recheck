@@ -8,6 +8,14 @@ import {
 // Values
 pub fn analyze(Suite) -> Report?
 
+pub fn append_pair(RowPair, String, String) -> Bool
+
+pub fn append_row(RowReader, String) -> Bool
+
+pub fn begin_pair(String, String) -> RowPair
+
+pub fn begin_rows(String) -> RowReader
+
 pub fn budget_plan(Int32, Int32) -> String
 
 pub fn classify(String, String, String, String) -> String
@@ -15,6 +23,10 @@ pub fn classify(String, String, String, String) -> String
 pub fn compare_runs(String, String) -> String
 
 pub fn contrast(Suite, Suite) -> Comparison
+
+pub fn finish_pair(RowPair) -> String
+
+pub fn finish_rows(RowReader, Int32) -> String
 
 pub fn frontier(String) -> Array[Counterexample]?
 
@@ -35,6 +47,10 @@ pub fn recommend(String, Int32) -> ProbePlan?
 pub fn recommend_json(String, Int32) -> String
 
 pub fn review(String) -> String
+
+pub fn summarize_pair(RowPair) -> Comparison
+
+pub fn summarize_rows(RowReader, Int32) -> RowSummary?
 
 // Errors
 
@@ -104,6 +120,19 @@ pub(all) struct Report {
   inconclusive : Int32
   findings : Array[Finding]
   counterexamples : Array[Counterexample]
+}
+
+type RowPair
+
+type RowReader
+
+#derive(@json.ToJson)
+pub(all) struct RowSummary {
+  status : String
+  table : String
+  missing : Int32
+  inconclusive : Int32
+  plan : ProbePlan?
 }
 
 #derive(@json.FromJson, @json.ToJson)
