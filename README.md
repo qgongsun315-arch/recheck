@@ -163,6 +163,6 @@ These controlled examples exercise selected behavior. They do not establish defe
 
 Input IDs come from the collector. Recheck compares the IDs and supplied observations and cannot authenticate the collection process. Two matching references cannot rule out a common error. Only the observed dimensions are checked. No result here certifies hardware or runtime safety.
 
-The first three commits explicitly import the source subsets of three earlier local snapshots (0.0.1, 0.2.0 and 0.3.0). Their dates are import dates. Later work includes artifact comparison, streaming, drift localization, effect classification and a standalone CLI. Development, testing and documentation were assisted by OpenAI Codex. Automated runs are not independent human reviews.
+The first three commits explicitly import the source subsets of three earlier local snapshots (0.0.1, 0.2.0 and 0.3.0). Their dates are import dates. Later work includes artifact comparison, streaming, drift localization, effect classification and a standalone CLI. Development, testing and documentation were assisted by AI tools. Automated runs are not independent human reviews.
 
 The project is licensed under [Apache-2.0](LICENSE). Third-party names refer to the upstream tools or inputs used for testing. The repository contains sanitized observations and original test fixtures, not those upstream source trees.

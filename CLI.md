@@ -43,4 +43,4 @@ The `files` command compares bytes without writing the file names or contents to
 - [Walkthrough](https://github.com/qgongsun315-arch/recheck/blob/v0.7.0/GUIDE.md)
 - [TypeScript reproduction](https://github.com/qgongsun315-arch/recheck/tree/v0.7.0/integration/typescript)
 
-This bundle contains Recheck and compiled MoonBit core. Retain LICENSE, CORE-LICENSE and CORE-NOTICE when redistributing it. All the example data in this ZIP is synthetic. Development and testing were assisted by Codex.
+This bundle contains Recheck and compiled MoonBit core. Retain LICENSE, CORE-LICENSE and CORE-NOTICE when redistributing it. All the example data in this ZIP is synthetic. Development and testing were assisted by AI tools.

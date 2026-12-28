@@ -1,6 +1,6 @@
 # Source and license inventory · 来源与许可
 
-Recheck uses the [Apache-2.0 license](LICENSE). The analysis in MoonBit, Node adapters and fixture collectors are part of this project. The repository history includes earlier local prototypes. Codex assisted with implementation, tests and documentation.
+Recheck uses the [Apache-2.0 license](LICENSE). The analysis in MoonBit, Node adapters and fixture collectors are part of this project. The repository history includes earlier local prototypes. AI tools assisted with implementation, tests and documentation.
 
 ## Distributed files
 
