@@ -38,6 +38,29 @@ test "public API fails closed on malformed rows" {
   assert_false(@rc.append_row(r, "{}"))
   assert_true(@rc.summarize_rows(r, 1) is None)
   assert_eq(@rc.classify("a", "a", "b", "b"), "stale-suspect")
+  assert_true(@rc.expect_json("{}", "{}").contains("inconclusive"))
+  let spec = @rc.Expectations::{
+    schema: "recheck/expect-v1", context: "consumer",
+    edits: ["A"], fields: ["price"], samples: 1, abs_tol: [0.0], cases: [],
+  }
+  let data = @rc.Suite::{
+    schema: "recheck/v2", edits: spec.edits, fields: spec.fields,
+    samples: 1, abs_tol: spec.abs_tol, cases: [],
+  }
+  let base = @rc.Observation::{
+    input: "start", context: "consumer", exit_code: 0, states: [], values: [100.0],
+  }
+  for i in 0..<2 {
+    let input = if i == 0 { "start" } else { "edit" }
+    let observed = { ..base, input, }
+    data.cases.push({mask: i, base, incremental: observed, clean_a: observed, clean_b: observed})
+    spec.cases.push({mask: i, input, states: [], values: [if i == 0 {100.0} else {200.0}]})
+  }
+  assert_eq(@rc.analyze(data).unwrap().status, "match")
+  let verdict = @rc.check_expected(data, spec)
+  assert_eq(verdict.status, "violated")
+  assert_eq(verdict.shared_misses, 1)
+  assert_eq(verdict.examples[0].mask, 1)
 }
 '''
 

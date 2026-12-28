@@ -18,6 +18,8 @@ pub fn begin_rows(String) -> RowReader
 
 pub fn budget_plan(Int32, Int32) -> String
 
+pub fn check_expected(Suite, Expectations) -> ExpectationReport
+
 pub fn classify(String, String, String, String) -> String
 
 pub fn compare_runs(String, String) -> String
@@ -31,6 +33,8 @@ pub fn contrast(Suite, Suite) -> Comparison
 pub fn effects(Suite) -> Effects?
 
 pub fn effects_json(String) -> String
+
+pub fn expect_json(String, String) -> String
 
 pub fn finish_pair(RowPair) -> String
 
@@ -129,6 +133,47 @@ pub(all) struct Effects {
   pairs : Int32
   edits : Array[EditEffect]
   examples : Array[Switch]
+}
+
+#derive(@json.ToJson)
+pub(all) struct ExpectationFailure {
+  mask : Int32
+  base_wrong : Bool
+  incremental_wrong : Bool
+  clean_a_wrong : Bool
+  clean_b_wrong : Bool
+  outputs_differ : Bool
+}
+
+#derive(@json.ToJson)
+pub(all) struct ExpectationReport {
+  status : String
+  reason : String
+  at_mask : Int32
+  compared : Int32
+  failed : Int32
+  shared_misses : Int32
+  outputs_differ : Int32
+  examples : Array[ExpectationFailure]
+}
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct Expectations {
+  schema : String
+  context : String
+  edits : Array[String]
+  fields : Array[String]
+  samples : Int32
+  abs_tol : Array[Double]
+  cases : Array[ExpectedCase]
+}
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct ExpectedCase {
+  mask : Int32
+  input : String
+  states : Array[String]
+  values : Array[Double]
 }
 
 #derive(@json.ToJson)
