@@ -12,14 +12,30 @@ import tempfile
 ROOT = Path(__file__).resolve().parent
 
 
-def run(args, expected=0, timeout=180):
+def run(args, expected=0, timeout=180, stage=None):
+    label = stage or Path(args[0]).name
     try:
         p = subprocess.run(args, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                            timeout=timeout, encoding="utf-8", errors="replace")
     except (OSError, subprocess.TimeoutExpired) as e:
-        raise RuntimeError(f"{args[0]} unavailable or timed out ({type(e).__name__})") from None
+        raise RuntimeError(f"{label} unavailable or timed out ({type(e).__name__})") from None
     if p.returncode != expected:
-        raise RuntimeError(f"{args[0]} {args[1]}: expected exit {expected}, got {p.returncode}")
+        hints = []
+        if stage:
+            # Keep public diagnostics limited to known categories. Avoid
+            # echoing local paths, user input or arbitrary child output.
+            for word in ("Wrong SHA-256", "Unexpected response size", "Unexpected redirect",
+                         "Missing input or tool", "Timed out", "Invalid local", "Unexpected CLI",
+                         "Source download", "PermissionError", "URLError", "TimeoutError",
+                         "javac exited", "java exited", "Use JDK", "Unexpected JVM output"):
+                if word in p.stdout:
+                    hints.append(word)
+            hints.extend(re.findall(r"\bHTTP [45][0-9]{2}\b", p.stdout))
+            if stage == "commons_lang":
+                verified = re.findall(r"^Verified Apache Commons Lang (3\.5|3\.17\.0) ", p.stdout, re.M)
+                hints.append(f"{len(verified)}/2 verified Java inputs")
+        detail = " (" + ", ".join(hints) + ")" if hints else ""
+        raise RuntimeError(f"{label}: expected exit {expected}, got {p.returncode}{detail}")
     return p.stdout
 
 
@@ -91,7 +107,7 @@ def exercise(work, args):
         for name, flags in projects:
             dest = work / name
             output = run([sys.executable, "-I", f"integration/{name}/replay.py",
-                          "--out", dest, *flags], timeout=600 if name == "moon" else 300)
+                          "--out", dest, *flags], timeout=600 if name == "moon" else 300, stage=name)
             require("PASS " in output, name)
             report = json.loads((dest / "report.json").read_text(encoding="utf-8"))
             require(report["comparison"]["recovered"] == [1], "recovered mask")
@@ -100,6 +116,11 @@ def exercise(work, args):
                         entry["sha256"] == digest(dest / (key + ".json")), "evidence digest")
             receipt[name] = {key: entry["review"]["table"] for key, entry in report["runs"].items()}
             if name == "moon":
+                require(report["expected_sha256"] == digest(dest / "expected.json")
+                        and report["common_fault"]["sha256"] == digest(dest / "shared.json")
+                        and report["common_fault"]["expectations"]["shared_misses"] == 2
+                        and report["runs"]["declared"]["expectations"]["status"] == "verified",
+                        "independent price requirements")
                 receipt["probe"] = report["probe"]["first"]["next"]
                 receipt["files"] = {k: v["artifacts"]["status"] for k, v in report["runs"].items()}
             print(output.strip().splitlines()[-1], flush=True)

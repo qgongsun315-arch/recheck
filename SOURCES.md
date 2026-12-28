@@ -17,7 +17,7 @@ The source checkout uses [moonbitlang/core](https://github.com/moonbitlang/core)
 | Input | License | Provenance |
 | --- | --- | --- |
 | [PyPA packaging 26.3](https://pypi.org/project/packaging/26.3/) | Apache-2.0 OR BSD-2-Clause | [Timestamp and checked-hash control](integration/packaging/README.md) |
-| [Apache Commons Lang](https://commons.apache.org/proper/commons-lang/) 3.5 and 3.17.0 | Apache-2.0 | [Maven Central sources, constant and lookup controls](integration/commons_lang/README.md) |
+| [Apache Commons Lang](https://commons.apache.org/proper/commons-lang/) 3.5 and 3.17.0 | Apache-2.0 | [Pinned Apache sources, Maven Central archives, constant and lookup controls](integration/commons_lang/README.md) |
 | [doit 0.37.0](https://pypi.org/project/doit/0.37.0/) | MIT | [Declared dependencies and forced execution](integration/doit/README.md) |
 | [TypeScript 5.9.3](https://github.com/microsoft/TypeScript/blob/v5.9.3/LICENSE.txt) | Apache-2.0 | [Re-export experiment](integration/typescript/README.md) with an original fixture inspired by [issue 65962](https://github.com/microsoft/TypeScript/issues/65962) |
 

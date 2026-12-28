@@ -1,6 +1,7 @@
 """Replay controlled CharEncoding edits against two pinned Commons Lang releases."""
 import argparse
 import hashlib
+import http.client
 import io
 import json
 from pathlib import Path
@@ -9,6 +10,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import urllib.error
 import urllib.request
 import zipfile
 
@@ -20,6 +22,12 @@ PINS = {
     "3.17.0": "5fdcac21ad329766054a95367d7583dfcdca737d221d5e01a5f2a198c04c6b18",
 }
 MEMBER = "org/apache/commons/lang3/CharEncoding.java"
+TAGS = {"3.5": "LANG_3_5", "3.17.0": "rel/commons-lang-3.17.0"}
+# The tagged file and the single member of the source JAR must match byte for byte.
+SOURCE_PINS = {
+    "3.5": "32d83ccde53e11d2dd769272c99f1ae9f57d1d40336600ab8f76d59cb20af313",
+    "3.17.0": "f15fee3e9ae843a13de586fea2d96974d5aa2a936b221c98e2034d8c6cc2e53c",
+}
 FLAGS = ["--release", "17", "-proc:none", "-encoding", "UTF-8",
          "-classpath", "classes", "-sourcepath", "classes", "-d", "classes"]
 PROBE = Path(__file__).with_name("Header.java").read_bytes()
@@ -40,23 +48,49 @@ def check(ok, message):
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args):
-        raise RuntimeError("Unexpected Maven Central redirect. Use --jars for local files.")
+        raise RuntimeError("Unexpected redirect. Use --jars for local files.")
+
+
+def download(url, limit):
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect)
+    with opener.open(url, timeout=25) as stream:
+        data = stream.read(limit + 1)
+    check(len(data) <= limit, "Unexpected response size")
+    return data
+
+
+def source(version, jars):
+    name = f"commons-lang3-{version}-sources.jar"
+    url = f"{CENTRAL}/{version}/{name}"
+    limit = 1024 * 1024
+    if jars is not None:
+        path = jars / name
+        check(path.is_file() and path.stat().st_size <= limit, f"Invalid local {name}")
+        with path.open("rb") as stream:
+            data = stream.read(limit + 1)
+        origin = "local-jar"
+    else:
+        direct = f"https://raw.githubusercontent.com/apache/commons-lang/{TAGS[version]}/src/main/java/{MEMBER}"
+        try:
+            return download(direct, 64 * 1024), direct, "tagged-file", SOURCE_PINS[version]
+        except (OSError, http.client.HTTPException):
+            # Only a transport error uses the alternate source. A successfully
+            # downloaded, unexpected payload fails verification immediately.
+            try:
+                data = download(url, limit)
+            except urllib.error.HTTPError as err:
+                raise RuntimeError(f"Source download {version} HTTP {err.code}. Use --jars.") from None
+            except (OSError, http.client.HTTPException) as err:
+                raise RuntimeError(f"Source download {version} {type(err).__name__}. Use --jars.") from None
+        origin = "maven-jar"
+    check(digest(data) == PINS[version], f"Wrong SHA-256 for {name}")
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        return archive.read(MEMBER), url, origin, PINS[version]
 
 
 def release(version, jars):
-    name = f"commons-lang3-{version}-sources.jar"
-    url = f"{CENTRAL}/{version}/{name}"
-    if jars is None:
-        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect)
-        stream = opener.open(url, timeout=30)
-    else:
-        check((jars / name).is_file(), f"Missing local {name}")
-        stream = (jars / name).open("rb")
-    with stream:
-        data = stream.read(1024 * 1024)
-    check(digest(data) == PINS[version], f"Wrong SHA-256 for {name}. Expected {PINS[version]}")
-    with zipfile.ZipFile(io.BytesIO(data)) as archive:
-        original = archive.read(MEMBER)
+    original, url, origin, checksum = source(version, jars)
+    check(digest(original) == SOURCE_PINS[version], f"Wrong SHA-256 for CharEncoding.java {version}")
     if version == "3.5":
         old, new = b'"UTF-8"', b'"UTF8"'
     else:
@@ -65,7 +99,8 @@ def release(version, jars):
     prefix = b"public static final String UTF_8 = "
     check(original.count(prefix + old + b";") == 1, f"Unexpected edit site in {version}")
     changed = original.replace(prefix + old, prefix + new)
-    return (original, changed), dict(url=url, sha256=PINS[version], source_sha256=digest(original))
+    return (original, changed), dict(url=url, origin=origin, sha256=checksum,
+                                     source_sha256=digest(original))
 
 
 def run(cwd, *args, expected=0):
@@ -172,6 +207,7 @@ def main():
     sources = {}
     for version in PINS:
         sources[version], report["releases"][version] = release(version, args.jars)
+        print("Verified Apache Commons Lang", version, report["releases"][version]["origin"], flush=True)
 
     scratch = Path(tempfile.mkdtemp(prefix="rc-lang-")).resolve()
     out = args.out.resolve() if args.out else scratch / "evidence"

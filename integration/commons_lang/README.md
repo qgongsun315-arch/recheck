@@ -16,7 +16,9 @@ node cli.mjs compare runs/lang/java35.json runs/lang/java35-rebuild.json
 
 `--out` must name a new directory. It receives three `recheck/v2` files and `report.json` with versions, digests, reviews and comparisons. Without this option the evidence stays in a new temporary directory with the build files. No existing fixtures are read.
 
-在仓库根目录操作。`--out` 指定新目录，只写三份观测和一份报告。默认直连 Maven Central。离线时将下列两个源码包按原名放在同一目录，使用以下命令。两种方式都先核验 SHA-256，缺失或校验失败会停止。
+在仓库根目录操作。`--out` 指定新目录，只写三份观测和一份报告。在线时只取 Apache 对应标签中的单个源文件。网络请求失败时再尝试 Maven Central 的源码包。两条路径得到的 Java 源文件必须逐字节相同，摘要不符将停止。离线时将下列两个源码包按原名放在同一目录，使用以下命令。
+
+The online run fetches just the Java file from Apache's [3.5 tag](https://github.com/apache/commons-lang/blob/LANG_3_5/src/main/java/org/apache/commons/lang3/CharEncoding.java) and [3.17.0 tag](https://github.com/apache/commons-lang/blob/rel/commons-lang-3.17.0/src/main/java/org/apache/commons/lang3/CharEncoding.java). A transport failure can fall back to the pinned Maven source archive. Every route must match the same per-version source digest. Jar inputs must also match the archive digest. Integrity failures stop the run. The receipt records which source was used.
 
 ```sh
 python3 -I integration/commons_lang/replay.py --jars ../lang-cache --out runs/lang-offline

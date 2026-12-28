@@ -15,7 +15,7 @@ Use `python3` instead of `python` on systems that require it. For a fixed review
 
 1. Read the code at the revision you are reviewing. The default run needs no upstream downloads after the tools and source are present.
 2. Check the final JSON. `example` should be `=S==`, `control` should be `====` and `recovery` should be `[1]`. A project that only tests AB would miss the failure. A blank context must give `inconclusive`.
-3. For the upstream workflows add JDK 17+ and run the command below. Use a new output directory each time. The two downloads come from PyPI and Maven Central and are checked against fixed digests.
+3. For the upstream workflows add JDK 17+ and run the command below. Use a new output directory each time. The Python input comes from PyPI. [Commons Lang](integration/commons_lang/README.md) uses Apache's tagged source files with a Maven Central fallback. Every input is checked against a fixed digest.
 4. For a CI-only trial, fork the repository, allow Actions on your own fork and use **Actions → Verify Recheck → Run workflow**. A fork run is useful automation evidence. Please indicate whether you actually ran the local commands yourself.
 
 ```sh
