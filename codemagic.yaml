@@ -28,7 +28,7 @@ workflows:
           print("Apple Silicon", json.dumps(host,sort_keys=True),flush=True)
           root=Path.cwd()
           proof=root/".github/scripts/arm64_proof.py"
-          require(hashlib.sha256(proof.read_bytes()).hexdigest()=="f22661b619048eda545b1036c1df119884c519b9f6900760e3ed9ee0cc7a73ee","Unexpected verifier")
+          require(hashlib.sha256(proof.read_bytes()).hexdigest()=="df22cc659487493f874c8975305dc6991d3086bf4c9e0ed48b73c2635b47f741","Unexpected verifier")
           where=Path(tempfile.mkdtemp(prefix="rc-m2-"))
           os.environ["RUNNER_TEMP"]=str(where)
           repo="https://github.com/qgongsun315-arch/recheck.git"

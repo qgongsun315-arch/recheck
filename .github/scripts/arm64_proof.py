@@ -120,10 +120,38 @@ def example(mode, host):
     return info
 
 
+def test_products(folder, host):
+    """A macOS dSYM directory can contain DWARF data with the executable's name."""
+    programs = []
+    symbols = []
+    for path in sorted(folder.rglob("*")):
+        if not path.is_file() or not re.fullmatch(
+                r"[\w.-]+(?:whitebox_test|internal_test|blackbox_test)(?:\.exe|\.out)?",path.name):
+            continue
+        rel = path.relative_to(folder)
+        with path.open("rb") as stream:
+            head = stream.read(32)
+        if any(part.endswith(".dSYM") for part in rel.parts):
+            require(host["os"]=="Darwin" and len(rel.parts)>=5 and
+                    rel.parts[-5:-1]==(path.name+".dSYM","Contents","Resources","DWARF"),
+                    "Unexpected layout inside symbol bundle")
+            # MH_DSYM cannot stand in for a test. Require its real sibling too.
+            require(head[:4]==b"\xcf\xfa\xed\xfe" and
+                    int.from_bytes(head[4:8],"little")==0x0100000C and
+                    int.from_bytes(head[12:16],"little")==10, "Invalid Apple debug symbol")
+            bundle = next(parent for parent in path.parents if parent.name==path.name+".dSYM")
+            symbols.append(bundle.parent/path.name)
+            print("SYMBOL",rel.as_posix(),"Mach-O arm64 MH_DSYM",flush=True)
+            continue
+        print("PRODUCT",rel.as_posix(),cpu(head) or "unrecognized",head[:16].hex(),flush=True)
+        require(os.access(path,os.X_OK),"Test binary is not executable")
+        programs.append(path)
+    require(all(original in programs for original in symbols), "Debug symbol without executable")
+    return programs
+
+
 def test_programs(mode, host):
-    folder = ROOT / "_build/native" / mode / "test"
-    programs = [f for f in sorted(folder.rglob("*")) if f.is_file() and
-                re.fullmatch(r"[\w.-]+(?:whitebox_test|internal_test|blackbox_test)(?:\.exe|\.out)?",f.name)]
+    programs = test_products(ROOT / "_build/native" / mode / "test",host)
     require(any("whitebox_test" in p.name for p in programs), "No compiled whitebox test binary")
     return [check_binary(p,host) for p in programs]
 
