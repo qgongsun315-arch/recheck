@@ -1,0 +1,114 @@
+{
+  "compiler": {
+    "format": "Mach-O arm64",
+    "name": "moonc",
+    "sha256": "153a10bf6f8c45f17b539d3ae830e2dcd487c429d787854280e3c31fbcf08bf3",
+    "size": 21588536
+  },
+  "consumer": {
+    "debug": 4,
+    "release": 4
+  },
+  "examples": {
+    "debug": {
+      "format": "Mach-O arm64",
+      "name": "example.exe",
+      "sha256": "a06784efde774bae7d91c2847fa3a8618efc60b84c56bd2467b90e716f3ea824",
+      "size": 348952
+    },
+    "release": {
+      "format": "Mach-O arm64",
+      "name": "example.exe",
+      "sha256": "1eb43307af35d8f05892aed4ab505695a667c9f40e42bcb004d959efb44713ed",
+      "size": 305784
+    }
+  },
+  "host": {
+    "arch": "arm64",
+    "hw_arm64": "1",
+    "os": "Darwin",
+    "translated": "0",
+    "uname": "arm64"
+  },
+  "manifest": "9b8f7166b3be5457fef06c51c7b2cd3caaf6e055027ad6a99dd6e00f1dcc4f58",
+  "moonc": "1.0.0-rc3+59b6157b9",
+  "output": [
+    "partial: =S==, witness=1, masking=3",
+    "control: ====",
+    "comparison: recovered"
+  ],
+  "programs": {
+    "debug": [
+      {
+        "format": "Mach-O arm64",
+        "name": "example.blackbox_test.exe",
+        "sha256": "599e180fc325ddb2ae02d14e342c50597f0b250668caf18e55fe5a2042d53712",
+        "size": 379960
+      },
+      {
+        "format": "Mach-O arm64",
+        "name": "example.internal_test.exe",
+        "sha256": "80345f92a68d942a8df41da45d7d2a53b3d3c33d645bf9b02f8779b9b75ca410",
+        "size": 511496
+      },
+      {
+        "format": "Mach-O arm64",
+        "name": "recheck.blackbox_test.exe",
+        "sha256": "2b353598b921f1646fb3692a8754a6f57ce912570bfbb4bc0fb0a09248a297d4",
+        "size": 301848
+      },
+      {
+        "format": "Mach-O arm64",
+        "name": "recheck.internal_test.exe",
+        "sha256": "af4de80a551c022e98328ecc17dd6a244bbe5bc652cc644215e406ea310ceb7d",
+        "size": 732168
+      },
+      {
+        "format": "Mach-O arm64",
+        "name": "recheck.whitebox_test.exe",
+        "sha256": "7aa5c4ead5192cb7f57abaf499eb5e98919e40e4936570dacc5d72c582100d21",
+        "size": 1234392
+      }
+    ],
+    "release": [
+      {
+        "format": "Mach-O arm64",
+        "name": "example.blackbox_test.exe",
+        "sha256": "44a3fc75cd84676f731cb277dc361d8aa7dcce52b5df922b5918d556b1118a34",
+        "size": 347544
+      },
+      {
+        "format": "Mach-O arm64",
+        "name": "example.internal_test.exe",
+        "sha256": "3c8ca1fd2393a12d1a4147ee1c7fe98adae64546a87948857b0d2915eea0f492",
+        "size": 448648
+      },
+      {
+        "format": "Mach-O arm64",
+        "name": "recheck.blackbox_test.exe",
+        "sha256": "becf2758905230c9281ce765779bc6b5b0c8da5ab4c43309e9d7b442943110de",
+        "size": 330984
+      },
+      {
+        "format": "Mach-O arm64",
+        "name": "recheck.internal_test.exe",
+        "sha256": "abab20e560fe08af476314a78c59df8cac0eed8f94d73afe679761eea292110b",
+        "size": 531944
+      },
+      {
+        "format": "Mach-O arm64",
+        "name": "recheck.whitebox_test.exe",
+        "sha256": "71cce18028fe72e27a249e3fb67c042adeb6214426a3e220f3409e771ed777dd",
+        "size": 914376
+      }
+    ]
+  },
+  "provider": "Codemagic",
+  "schema": "recheck/arm64-proof-v1",
+  "source": "6a594ab5af3d3ced58af800423c65acbe251218f",
+  "tests": {
+    "debug": 76,
+    "release": 76
+  },
+  "version": "0.7.0"
+}
