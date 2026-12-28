@@ -36,9 +36,43 @@ def run(cmd, cwd=ROOT, status=0):
     return p.stdout.decode("utf-8").strip()
 
 
+def normalize_tables(source):
+    """Normalize only the two known numeric arrays emitted by pinned MoonBit.
+
+    Some Windows compilers print 1e+012 where Linux prints 1e+12. Match
+    the entire initializer, never arbitrary string constants or user data.
+    Leave unfamiliar compiler output intact.
+    """
+    lines = source.split("\n")
+    prefix = re.compile(r"var _M\w+(?:7strconv5table|4json12pow10__table) = ")
+    def series(width):
+        values = [str(10 ** i) for i in range(12)]
+        values.extend(f"1e+{i:0{width}d}" for i in range(12, 23))
+        return "[" + ", ".join(values + ["0"] * 9) + "];"
+    padded, canonical = series(3), series(2)
+    for i, line in enumerate(lines):
+        if line.endswith(padded) and prefix.fullmatch(line[:-len(padded)]):
+            lines[i] = line[:-len(padded)] + canonical
+    return "\n".join(lines)
+
+
+def verify_table_formatting():
+    # Two byte-distinct forms of the same documented constants.
+    powers = [str(10 ** n) for n in range(12)]
+    prefix = "var _M0FPC14json12pow10__table = ["
+    def table(pad):
+        exponents = ["1e+" + pad + str(n) for n in range(12, 23)]
+        return prefix + ", ".join(powers + exponents + ["0"] * 9) + "];"
+    a, b = table("0"), table("")
+    require(normalize_tables(a) == b and normalize_tables(b) == b, "Power table formatting")
+    for untouched in ('"' + a + '"', a.replace("1e+012", "2e+012"),
+                      a.replace("pow10__table", "user_values")):
+        require(normalize_tables(untouched) == untouched, "Unexpected normalization")
+
+
 def core_js():
     run(["moon", "build", "--target", "js", "--release"])
-    js = read("_build/js/release/build/recheck.js").strip()
+    js = normalize_tables(read("_build/js/release/build/recheck.js").strip())
     exports = list(EMITTER.finditer(js))
     require(len(exports) == 1 and exports[0].end() == len(js), "Unexpected compiler output")
     pairs = []
@@ -76,6 +110,7 @@ def bundle():
     require(not any(t in source for t in ("sourceMappingURL", "child_process", "fetch(",
                                          "XMLHttpRequest", "require(", "import(")), "Unexpected dependency")
     return ("#!/usr/bin/env node\n// Recheck, Apache-2.0. Compiled with MoonBit core. "
+            "Bundled with normalized power-table exponents. "
             "See LICENSE, CORE-LICENSE and CORE-NOTICE.\nimport * as fsAPI from 'node:fs';\n" + source)
 
 
@@ -147,6 +182,7 @@ def main():
     require(re.fullmatch(r"\d+\.\d+\.\d+", version), "Unexpected version")
     require(f'version = "{version}"' in read("moon.mod"), "Module version")
     require(int(run(["node", "--version"]).split(".")[0][1:]) >= 20, "Use Node 20+")
+    verify_table_formatting()
     run(["moon", "build", "--target", "js"])
     target = dest / f"recheck-{version}-node.zip"
     with zipfile.ZipFile(target, "x") as output:

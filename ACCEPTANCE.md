@@ -35,6 +35,8 @@ The point report prints totals for the tests alone and for those tests plus the 
 
 ## Download verification
 
+With the pinned compiler, two generated power-of-ten arrays can spell the same number as `1e+012` on Windows and `1e+12` on Linux. The packer recognizes the full initializers and removes exponent padding only there. Other generated text and every user input retain their original spelling. The CLI is then exercised against the unbundled implementation. Archive digests remain the authority for byte identity.
+
 The generated JS may differ across compiler builds even when the tested outputs agree. Each host builds its own archive from the same sources. A separate manual workflow verifies the **published** ZIP against one pinned SHA-256 before testing it on clean hosts without MoonBit. Run the same check locally with `python -I verify-download.py --sha256 DIGEST`, substituting the reviewed digest. To avoid downloading, append `--file PATH` for a local ZIP.
 
 ## macOS coverage
