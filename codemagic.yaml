@@ -1,0 +1,55 @@
+# Manual verification only. Select arm64-v070-proof when starting a build.
+workflows:
+  native-recheck-v070:
+    name: Recheck 0.7.0 native verification
+    instance_type: mac_mini_m2
+    max_build_duration: 15
+    scripts:
+      - name: Check the release in a separate directory and run the Apple Silicon binaries
+        script: |
+          set -eu
+          python3 -I -B - <<'PY'
+          import hashlib,json,os,platform,runpy,shutil,subprocess,tempfile
+          from pathlib import Path
+
+          def require(cond, reason):
+              if not cond:
+                  raise SystemExit(reason)
+
+          def read(*args):
+              return subprocess.check_output(args, text=True).strip()
+
+          expected = "6a594ab5af3d3ced58af800423c65acbe251218f"
+          host = dict(os=platform.system(), arch=platform.machine(), uname=read("uname","-m"))
+          require(host["os"]=="Darwin" and host["arch"]==host["uname"]=="arm64", "Native macOS arm64 required")
+          host["hw_arm64"]=read("sysctl","-n","hw.optional.arm64")
+          host["translated"]=read("sysctl","-in","sysctl.proc_translated") or "unavailable"
+          require(host["hw_arm64"]=="1" and host["translated"] in ("0","unavailable"), "No translation allowed")
+          print("Apple Silicon", json.dumps(host,sort_keys=True),flush=True)
+          root=Path.cwd()
+          proof=root/".github/scripts/arm64_proof.py"
+          require(hashlib.sha256(proof.read_bytes()).hexdigest()=="f22661b619048eda545b1036c1df119884c519b9f6900760e3ed9ee0cc7a73ee","Unexpected verifier")
+          where=Path(tempfile.mkdtemp(prefix="rc-m2-"))
+          os.environ["RUNNER_TEMP"]=str(where)
+          repo="https://github.com/qgongsun315-arch/recheck.git"
+          subprocess.run(["git","-c","advice.detachedHead=false","clone","-q","--depth=1","--branch","v0.7.0",repo,str(where/"source")],check=True,timeout=120)
+          os.chdir(where/"source")
+          require(read("git","rev-parse","HEAD")==expected,"Release moved")
+          app=runpy.run_path(str(proof))
+          app["checkout"]()
+          app["install"](host)
+          require("moonc v"+app["VERSION"] in read("moon","version","--all"),"Compiler version")
+          compiler=app["check_binary"](Path(shutil.which("moonc")).resolve(),host)
+          app["run"]("moon","check","--target","native","--deny-warn")
+          checks,programs,examples={},{},{}
+          for mode in ("debug","release"):
+              examples[mode]=app["example"](mode,host)
+              checks[mode]=app["tests"](Path.cwd(),mode,76)
+              programs[mode]=app["test_programs"](mode,host)
+          external=app["consumer"]()
+          app["checkout"]()
+          summary=dict(schema="recheck/arm64-proof-v1",source=expected,version="0.7.0",host=host,provider="Codemagic",
+                       manifest=app["MANIFEST"],moonc=app["VERSION"],compiler=compiler,examples=examples,
+                       output=app["EXPECTED"],tests=checks,consumer=external,programs=programs)
+          print("RECHECK_APPLE "+json.dumps(summary,separators=(",",":"),sort_keys=True),flush=True)
+          PY
