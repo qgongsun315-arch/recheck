@@ -11,8 +11,8 @@ permissions:
 
 jobs:
   native:
-    name: Native debug, release and external consumer on macos-15
-    runs-on: macos-15
+    name: Native debug, release and external consumer on xcode-27
+    runs-on: xcode-27
     timeout-minutes: 19
     env:
       PYTHONUTF8: "1"
