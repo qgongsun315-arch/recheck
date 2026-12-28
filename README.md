@@ -8,6 +8,8 @@
 
 [在线试用 0.7](https://qgongsun315-arch.github.io/recheck/v07/) · [English demo](https://qgongsun315-arch.github.io/recheck/v07/#en) · [Mooncakes](https://mooncakes.io/docs/qgongsun315-arch/recheck) · [验收与复现](ACCEPTANCE.md) · [许可证与来源](SOURCES.md)
 
+**Windows x64 试用版 2.3** · [下载桌面工具](https://github.com/qgongsun315-arch/recheck/releases/download/windows-v2.3/recheck-windows-x64-2.3.zip) · [在线阅读测试报告](https://github.com/qgongsun315-arch/recheck/blob/main/.github/reports/windows-2.3.md) · [下载脱敏报告和示例](https://github.com/qgongsun315-arch/recheck/releases/download/windows-v2.3/recheck-windows-2.3-evidence.zip) · [SHA-256](https://github.com/qgongsun315-arch/recheck/releases/download/windows-v2.3/SHA256SUMS.txt)
+
 **三份输出都一样，也可能都错了。** 0.7 新增 `expect`。先独立写好价目表，再核对实际输出。下面的例子中，单独改价和改价后重编调用方都应显示 200。限价生效时 100 才是正确答案。
 
 **Can two clean builds share the same mistake?** Yes. Recheck can now compare each observation directly with an independent specification. A matching build and a verified requirement answer different questions. The [MoonBit API](expect.mbt) checks both in one call.
@@ -31,6 +33,21 @@ Both commands should exit 0. To see the difference, use the same fixture twice. 
 | `node recheck.mjs compare examples/price-before.json examples/price-after.json` | `recovered` across 8 cases, with mask 1 repaired |
 
 源码目录先运行 `moon build --target js`，再将上面的 `recheck.mjs` 换成 `cli.mjs`。命令返回 1 表示确实发现偏差，2 表示证据不足或输入无效。[预期文件格式与局限](GUIDE.md#expect)
+
+## Windows trial 2.3 · 少一行依赖，价格就没更新
+
+The Windows companion runs one program four times. The native [MoonBit 0.7.0 classifier](recheck.mbt) receives equality groups derived from the exact output bytes. The following two CMake projects differ by one `DEPENDS` line. [Download both test cases and the report](https://github.com/qgongsun315-arch/recheck/releases/download/windows-v2.3/recheck-windows-2.3-evidence.zip).
+
+| CMake rule | A · 改动前 | B · 增量编译 | C · 从头编译 | D · 再次从头编译 | Verdict |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Missing input dependency | 100 | **100** | 200 | 200 | Stale output suspected |
+| With `DEPENDS` | 100 | **200** | 200 | 200 | Match |
+
+**自己复现**　准备 Windows x64、CMake、Ninja 和可用的 C++ 编译器。解压[工具](https://github.com/qgongsun315-arch/recheck/releases/download/windows-v2.3/recheck-windows-x64-2.3.zip)和示例包，保留 `lib` 目录。打开 `Recheck.exe`，先选 `本地合成案例/漏写依赖`，在「自己指定一处修改」中选 `value.in.h`，把 `100` 换成 `200`，点击「开始自动比对」。再对 `补齐依赖` 做同样的修改。
+
+The Windows build is unsigned. Only run trusted projects. Build scripts and programs execute with your permissions. The default marker checks whether a new line reaches the output. Use **指定替换** for a change to a calculation.
+
+[测试范围与限制 / Evidence](https://github.com/qgongsun315-arch/recheck/blob/main/.github/reports/windows-2.3.md) · DSH 是在同一台电脑上测试 2.2 版的 AI 代理。2.3 版由项目方在本机回归验证。上表是受控的构建实验，未计作外部真人使用。
 
 ## A real compiler case
 
