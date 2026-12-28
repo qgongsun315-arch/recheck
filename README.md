@@ -6,21 +6,31 @@
 
 把单价从 100 改成 200，增量构建却还显示 100。加一行注释后，它又对了。Recheck 用 MoonBit 比较每次构建的输出，标出哪组改动出错、哪组让错误消失，以及哪些结果仍缺证据。
 
-[浏览器快检](https://qgongsun315-arch.github.io/recheck/try/) · [Interactive matrix](https://qgongsun315-arch.github.io/recheck/?lang=en) · [Mooncakes](https://mooncakes.io/docs/qgongsun315-arch/recheck) · [验收与报告](ACCEPTANCE.md)
+[在线试用 0.7](https://qgongsun315-arch.github.io/recheck/v07/) · [English demo](https://qgongsun315-arch.github.io/recheck/v07/#en) · [Mooncakes](https://mooncakes.io/docs/qgongsun315-arch/recheck) · [验收与复现](ACCEPTANCE.md) · [许可证与来源](SOURCES.md)
+
+**三份输出都一样，也可能都错了。** 0.7 新增 `expect`。先独立写好价目表，再核对实际输出。下面的例子中，单独改价和改价后重编调用方都应显示 200。限价生效时 100 才是正确答案。
+
+**Can two clean builds share the same mistake?** Yes. Recheck can now compare each observation directly with an independent specification. A matching build and a verified requirement answer different questions. The [MoonBit API](expect.mbt) checks both in one call.
 
 ## Try it in under a minute
 
-Download the [standalone ZIP and checksum](https://github.com/qgongsun315-arch/recheck/releases/tag/v0.6.0), extract it and run the commands below. Only Node.js 20+ is needed. The ZIP contains the MoonBit engine compiled to JavaScript. [Standalone guide](CLI.md)
+Download the [0.7.0 ZIP and checksum](https://github.com/qgongsun315-arch/recheck/releases/tag/v0.7.0), extract it and run the commands below. Only Node.js 20+ is needed. The ZIP contains the MoonBit engine compiled to JavaScript. [Standalone guide](CLI.md)
 
 ```sh
 node recheck.mjs demo
-node recheck.mjs effects examples/price-before.json
-node recheck.mjs compare examples/price-before.json examples/price-after.json
+node recheck.mjs expect examples/price-after.json examples/price-expected.json
 ```
 
-The first command runs a synthetic example. The second intentionally exits 1. In one passing combination the output updates to 200. In another the price cap changes the expected result back to 100 while the old output stays in place. The last command checks the actual intervention across all eight cases.
+Both commands should exit 0. To see the difference, use the same fixture twice. The first row below passes. The second deliberately exits 1 and identifies both missed prices. All inputs are synthetic.
 
-快速试用只需 Node。解压后运行第一条命令即可。第二条命令会区分「预期不变，输出更新」和「输出未变，预期改了」。第三条命令用完整证据检查修复。若还没有下载包，也可用源码执行下方步骤，将命令中的 `recheck.mjs` 换成 `cli.mjs`。
+| Command in the extracted directory | Observation |
+| --- | --- |
+| `node recheck.mjs examples/price-shared.json` | `match` across all eight combinations |
+| `node recheck.mjs expect examples/price-shared.json examples/price-expected.json` | `violated`, 2 shared misses at masks 1 and 3 |
+| `node recheck.mjs effects examples/price-before.json` | Rebuilding the caller and applying a cap can each hide a failure for different reasons |
+| `node recheck.mjs compare examples/price-before.json examples/price-after.json` | `recovered` across 8 cases, with mask 1 repaired |
+
+源码目录先运行 `moon build --target js`，再将上面的 `recheck.mjs` 换成 `cli.mjs`。命令返回 1 表示确实发现偏差，2 表示证据不足或输入无效。[预期文件格式与局限](GUIDE.md#expect)
 
 ## A real compiler case
 
@@ -54,7 +64,7 @@ python -I integration/moon/replay.py --out runs/demo
 node cli.mjs compare runs/demo/omitted.json runs/demo/declared.json
 ```
 
-This runs a two-package MoonBit application **32 times**. The generator watches the caller. Initially it misses the price input. The corrected policy watches both. Nothing is downloaded by this example.
+This runs a two-package MoonBit application **48 times**. The first 32 runs compare a generator watching only the caller with one that also watches the price. Another 16 test a generator that always emits 100, even on clean builds. No download is required once the tools are installed.
 
 | Edits | Old rule | Clean runs | Corrected rule |
 | --- | ---: | ---: | ---: |
@@ -64,6 +74,8 @@ This runs a two-package MoonBit application **32 times**. The generator watches 
 | A + B | 200 | 200, 200 | 200 |
 
 The table changes from `=S==` to `====`. The recovery is at mask 1. A clean A+B result alone would miss the failure. The deliberately incomplete rule belongs to the sample generator. [How the experiment works](integration/moon/README.md).
+
+For the third policy the differential table also reads `====`. Run `node cli.mjs expect runs/demo/shared.json runs/demo/expected.json` to see the prices that both clean builds got wrong. The collector writes the four targets before the first run and verifies their digest afterwards.
 
 ### Decide what to run next
 
@@ -93,7 +105,7 @@ For multiple samples, `node cli.mjs locate examples/telemetry.json 1` reports th
 Use a separate consumer module. The following example is compiled against the release file set in CI.
 
 ```sh
-moon add qgongsun315-arch/recheck@0.6.0
+moon add qgongsun315-arch/recheck@0.7.0
 ```
 
 Merge this import into the consumer's `moon.pkg`.
@@ -128,16 +140,16 @@ python -I reproduce.py
 python -I reproduce.py --all --out runs/full
 ```
 
-The first command uses local tools and repeats 32 CPython observations. The second also runs the four integrations below. TypeScript is an independent, opt-in command above. It needs JDK 17+ and network access or [pinned offline inputs](REPRODUCE.md). The original `--projects` option still runs just the two original upstream integrations plus the quick checks.
+The first command uses local tools and repeats 32 CPython observations. The second also runs the four integrations below. For Commons Lang install JDK 17+. The integrations use network access or [pinned offline inputs](REPRODUCE.md). The separate TypeScript command above uses the pinned npm archive and does not need Java. The original `--projects` option runs just the two original upstream integrations plus the quick checks.
 
 | Integration | Controlled change | Observations |
 | --- | --- | ---: |
 | [PyPA packaging 26.3](integration/packaging/) | Same timestamp and size compared with checked-hash invalidation | 32 |
 | [Apache Commons Lang](integration/commons_lang/) | Inlined Java constant compared with a rebuilt consumer and a runtime lookup | 48 |
 | [doit 0.37.0](integration/doit/) | Two declared dependencies with a preserved timestamp and a forced execution control | 32 |
-| [MoonBit generator](integration/moon/) | Omitted price dependency compared with an explicit dependency | 32 |
+| [MoonBit generator](integration/moon/) | Omitted dependency, corrected generator, shared wrong price | 48 |
 
-These controlled examples exercise selected behavior. They do not establish defects or adoption by the upstream teams. The optional [browser page](https://qgongsun315-arch.github.io/recheck/try/) is pinned to the earlier 3d0db9d build. Use this checkout for the new input checks and CLI features.
+These controlled examples exercise selected behavior. They do not establish defects or adoption by the upstream teams. For old reports, the [0.6 experiment](https://qgongsun315-arch.github.io/recheck/v06/) and [earlier browser build](https://qgongsun315-arch.github.io/recheck/try/) remain available.
 
 ## Review the evidence
 

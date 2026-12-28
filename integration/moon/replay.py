@@ -43,8 +43,26 @@ def cli(code, *args):
     return json.loads(run(["node", "cli.mjs", *args], ROOT, code))
 
 
-def observe(folder, mask, context, watch_price, warm, capture):
-    # The only intentional defect is in this wrapper's dependency list.
+def desired(mask):
+    return [("100" if mask & 1 == 0 else "200"), MAIN + ("// trigger\n" if mask & 2 else "")]
+
+
+def snapshot(mask):
+    return digest(json.dumps(desired(mask)).encode())
+
+
+def requirements(context):
+    # Fix the expected prices before any build. Do not read generated code,
+    # cached artifacts or compiler output to determine a target.
+    prices = [100, 200, 100, 200]
+    return dict(schema="recheck/expect-v1", edits=["price", "comment"], fields=["display"],
+                context=context, abs_tol=[0], samples=1,
+                cases=[dict(mask=i, input=snapshot(i), states=[], values=[price])
+                       for i, price in enumerate(prices)])
+
+
+def observe(folder, mask, context, watch_price, warm, capture, force_old=False):
+    # Faults are confined to the example generator. The compiler is unchanged.
     if not warm:
         (folder / "pricing").mkdir(parents=True)
         (folder / "app").mkdir()
@@ -54,7 +72,7 @@ def observe(folder, mask, context, watch_price, warm, capture):
     key = folder / "price.txt"
     source = folder / "app/main.mbt"
     generated = folder / "pricing/generated.mbt"
-    inputs = [("100" if mask & 1 == 0 else "200"), MAIN + ("// trigger\n" if mask & 2 else "")]
+    inputs = desired(mask)
     for path, content in zip((key, source), inputs):
         if not path.exists() or path.read_bytes() != content.encode():
             path.write_bytes(content.encode())
@@ -63,7 +81,8 @@ def observe(folder, mask, context, watch_price, warm, capture):
     last = folder / "generator.inputs"
     changed = not last.exists() or last.read_text() != signature
     if changed:
-        generated.write_bytes(GENERATED.format(price=int(key.read_text())).encode())
+        price = 100 if force_old else int(key.read_text())
+        generated.write_bytes(GENERATED.format(price=price).encode())
         last.write_bytes(signature.encode())
     expected_source = generated.read_bytes()
     observed = run(["moon", "run", "app", "--target", "js"], folder, capture=capture)
@@ -71,23 +90,23 @@ def observe(folder, mask, context, watch_price, warm, capture):
     require(observed in ("100", "200"), "Unexpected application output")
     require([key.read_bytes(), source.read_bytes()] == [s.encode() for s in inputs], "Input drift")
     if not warm:
-        require(observed == inputs[0], "Clean run did not reflect the configured price")
+        require(observed == ("100" if force_old else inputs[0]), "Unexpected clean build output")
     # Identity is based on the desired inputs, never the generated output.
-    return (dict(input=digest(json.dumps(inputs).encode()), context=context,
+    return (dict(input=snapshot(mask), context=context,
                  exit_code=0, states=[], values=[int(observed)]), changed)
 
 
-def collect(root, context, watch_price, outputs):
+def collect(root, context, watch_price, outputs, force_old=False):
     cases, regenerated = [], []
     for mask in range(4):
         # Keep the original stdout of mask A for the four-file example.
         files = [outputs / f"{key}.txt" if mask == 1 else None
                  for key in ("base", "incremental", "clean-a", "clean-b")]
         warm = root / f"warm-{mask}"
-        base, _ = observe(warm, 0, context, watch_price, False, files[0])
-        inc, changed = observe(warm, mask, context, watch_price, True, files[1])
-        a, _ = observe(root / f"a-{mask}", mask, context, watch_price, False, files[2])
-        b, _ = observe(root / f"b-{mask}", mask, context, watch_price, False, files[3])
+        base, _ = observe(warm, 0, context, watch_price, False, files[0], force_old)
+        inc, changed = observe(warm, mask, context, watch_price, True, files[1], force_old)
+        a, _ = observe(root / f"a-{mask}", mask, context, watch_price, False, files[2], force_old)
+        b, _ = observe(root / f"b-{mask}", mask, context, watch_price, False, files[3], force_old)
         regenerated.append(changed)
         cases.append(dict(mask=mask, base=base, incremental=inc, clean_a=a, clean_b=b))
     return dict(schema="recheck/v2", edits=["price", "comment"], fields=["display"],
@@ -109,7 +128,9 @@ def main():
                node=run(["node", "--version"], ROOT), target="js",
                source=digest((MODULE + PACKAGE + MAIN + GENERATED).encode()))
     context = digest(json.dumps(env, sort_keys=True).encode())
-    report = dict(environment=env, runs={})
+    targets = out / "expected.json"
+    spec_sha = write(targets, requirements(context))
+    report = dict(environment=env, runs={}, expected_sha256=spec_sha)
     for policy, watched in [("omitted", False), ("declared", True)]:
         outputs = out / policy
         outputs.mkdir()
@@ -122,8 +143,11 @@ def main():
         artifacts = cli(0 if watched else 1, "files", *(outputs / f"{key}.txt" for key in
                         ("base", "incremental", "clean-a", "clean-b")))
         require(artifacts["status"] == ("match" if watched else "stale-suspect"), "File mismatch")
+        check = cli(0 if watched else 1, "expect", path, targets)
+        require(check["compared"] == 4 and check["shared_misses"] == 0
+                and check["failed"] == int(not watched), "Wrong result against expected prices")
         report["runs"][policy] = dict(sha256=sha, regenerated=regenerated, review=result,
-                                       artifacts=artifacts)
+                                       artifacts=artifacts, expectations=check)
         if not watched:
             # Replay partial evidence from the same observations, not new builds.
             for name, keep in [("endpoints", (0, 3)), ("one-more", (0, 1, 3))]:
@@ -138,8 +162,25 @@ def main():
     report["comparison"] = cli(0, "compare", out / "omitted.json", out / "declared.json")
     require(report["comparison"]["recovered"] == [1] and report["comparison"]["compared"] == 4,
             "Recovery must be specific to the price edit")
+    # Even a fresh directory will produce the old price when the generator
+    # always emits 100. Keep this intervention separate from the paired runs.
+    common = out / "shared"
+    common.mkdir()
+    suite, regenerated = collect(scratch / "shared", context, True, common, force_old=True)
+    shared = out / "shared.json"
+    sha = write(shared, suite)
+    equal = cli(0, shared)
+    flags = cli(1, "expect", shared, targets)
+    require(regenerated == [False, True, True, True], "Unexpected shared-fault generator path")
+    require(equal["table"] == "====" and equal["status"] == "match", "Expected a common fault")
+    require(flags["compared"] == 4 and flags["shared_misses"] == flags["failed"] == 2
+            and flags["outputs_differ"] == 0 and [f["mask"] for f in flags["examples"]] == [1, 3],
+            "Expected the shared fault at price and price plus comment")
+    require(digest(targets.read_bytes()) == spec_sha, "Requirement file changed during collection")
+    report["common_fault"] = dict(sha256=sha, regenerated=regenerated, review=equal, expectations=flags)
+    report["observations"] = 48
     write(out / "report.json", report)
-    print("PASS MoonBit generator, 32 application observations, declaring price recovered A")
+    print("PASS MoonBit generator, 48 observations, dependency fixed A, independent targets caught 1 and 3")
 
 
 if __name__ == "__main__":

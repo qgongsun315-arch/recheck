@@ -89,6 +89,9 @@ jobs:
             echo
             echo 'Controlled builds of packaging, Commons Lang, doit and a two-package MoonBit app. Automated checks only.'
             echo
+            echo 'MoonBit generator and independently fixed prices'
+            python -c "import json, pathlib; r=json.loads(pathlib.Path('runs/ci/moon/report.json').read_text()); c=r['common_fault']; print('Program runs',r['observations'],'agreement table',c['review']['table'],'shared misses',[e['mask'] for e in c['expectations']['examples']],'corrected',r['runs']['declared']['expectations']['status'])"
+            echo
             echo 'TypeScript 5.9.3 re-export experiment'
             python -c "import json, pathlib; d=json.loads(pathlib.Path('runs/ts/report.json').read_text()); print('Configuration outcomes', d['factorial']['cells'], 'and paired comparison', d['comparison']['status'])"
             echo

@@ -51,7 +51,9 @@ python -I integration/typescript/replay.py --out runs/ts --factorial --styles
 python -I build-cli.py --out runs/release
 ```
 
-To rebuild the standalone ZIP, set `MOON_HOME` to the toolchain root containing the standard library's LICENSE and NOTICE. The packer uses the JS release target, performs no registry uploads and runs the CLI in a fresh directory. Users of the [published bundle](https://github.com/qgongsun315-arch/recheck/releases/tag/v0.6.0) only need Node.js 20+. Compare its SHA-256 with the accompanying checksum before opening it.
+To rebuild the standalone ZIP, set `MOON_HOME` to the toolchain root containing the standard library's LICENSE and NOTICE. The packer uses the JS release target, performs no registry uploads and runs the CLI in a fresh directory. Users of the [0.7.0 bundle](https://github.com/qgongsun315-arch/recheck/releases/tag/v0.7.0) only need Node.js 20+. Compare its SHA-256 with the accompanying checksum before opening it.
+
+For the new independent target check, run `node cli.mjs expect runs/full/moon/shared.json runs/full/moon/expected.json` after the full experiment. It should exit 1 and report two shared errors. Replace `shared.json` with `declared.json` to get exit 0. The v2 receipt stays compatible. The additional 16 runs and target digest are recorded in `runs/full/moon/report.json`.
 
 ## Test the release without relying on the registry
 

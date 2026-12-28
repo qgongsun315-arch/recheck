@@ -12,6 +12,7 @@
 | Partial evidence | `node verify-proof.mjs` | Fill each unknown slot in turn and compare possible improvements with the computed gaps |
 | Archived evidence | `node verify-examples.mjs` | 7 matrices, 112 recorded observations, plus intervention and duplicate checks |
 | Command contract | `node verify-cli.mjs` | CLI exit codes for success, detected failure and inconclusive evidence |
+| Independent requirements | `node verify-expected.mjs` | Compare 7,203 small integer cases to a separate direct calculation, then check bad inputs, CLI diagnostics and attribution |
 | Fresh experiment | `python3 -I integration/cache.py` | 32 new observations under a temporary directory, one isolated stale mask and a checked-hash control |
 | Cross-platform CI | Check with warnings denied, build, test debug and release, then run the CLI and oracle checks | Windows and Linux run all four backends. Intel macOS uses JS and Wasm GC. Each job fetches the pinned toolchain and builds Recheck from source. |
 | Adaptive plan | `node verify-next.mjs` | 16,384 partial tables, each checked at three limits and across a combined 279,936 completions |
@@ -23,7 +24,7 @@
 | Large evidence | `node verify-streams.mjs --large` | Seven bundled matrices, 49 paired checks, two generated 65,536-row streams and a single recovered mask |
 | Package import | `python -I verify-consumer.py` | Compare a new Mooncakes archive with tracked files, then use its public API from another module |
 | Point coverage | `python -I verify-coverage.py` | Collect fresh Wasm GC instrumentation logs and run the example separately |
-| Extended integration | `python -I reproduce.py --all --out runs/full` | 32 new observations each for the [generator](integration/moon/) and [doit](integration/doit/) in addition to the original checks |
+| Extended integration | `python -I reproduce.py --all --out runs/full` | 48 observations of the [generator](integration/moon/) and 32 for [doit](integration/doit/) in addition to the original checks |
 | Upstream cases | `python3 -I reproduce.py --projects` | 32 observations on packaging and 48 on Commons Lang. A changed build policy recovers A on identical inputs. Comparison across library versions is refused. |
 
 The exhaustive checks use overlapping tables and should not be counted as distinct build runs. The live cache experiment keeps generated files in a new temporary folder. On Windows use `python` for the interpreter.
@@ -61,6 +62,8 @@ When floating-point subtraction lands exactly on a tolerance, the checker also e
 For dense 15- or 16-edit runs, choose ordered JSON Lines or the MoonBit row API. A compact summary is enough for probe selection. Partial evidence cannot certify a recovery.
 
 ## Interpreting results
+
+The optional [independent check](GUIDE.md#expect) requires a full aligned specification. The `expect` command tests stated requirements and build agreement together. A plain `match` only reports agreement. In the [generator experiment](integration/moon/) the intentionally broken third policy passes the agreement check and violates the price specification on masks 1 and 3.
 
 `=` agrees with both clean runs. `S` is a mismatch consistent with the old baseline. `D` is another difference. `?` means missing or unresolved. A mismatch is evidence, not a root-cause claim.
 
