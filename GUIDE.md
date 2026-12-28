@@ -1,6 +1,32 @@
-# Recheck 0.6 · 实际接入
+# Recheck 0.7 · 实际接入
 
 在源码根目录先执行 `moon build --target js`。命令行不执行证据中的脚本、路径或命令。除非另有说明，0 代表通过，1 代表观察到差异，2 代表输入无效或无法作出可靠判定。已知存在差异的非完整矩阵仍返回 1，此时必须同时看缺失数和结论范围。
+
+<a id="expect"></a>
+
+## Check an independent specification · 独立预期核对
+
+用相同的错误生成器做两次全量编译，两个结果很可能一样。先把验收要求写成独立文件，再让编译和运行产生观测。不要把实际输出复制成预期。每个试验仍需成功的改动前运行、增量运行和两次独立全量运行。
+
+```sh
+node cli.mjs examples/price-shared.json
+node cli.mjs expect examples/price-shared.json examples/price-expected.json
+node cli.mjs expect examples/price-after.json examples/price-expected.json
+```
+
+Run each command separately. Exit codes are 0, 1 and 0. In the [shared-fault fixture](examples/price-shared.json), all three post-edit runs display 100. The [price schedule](examples/price-expected.json) requires 200 for A and A+B. Adding the cap changes the required price back to 100. The schedule was specified separately from the observations.
+
+| Result | Meaning | Next step |
+| --- | --- | --- |
+| `verified` · 0 | Every required case agreed with both references and the independent target | Retain the specification with the evidence |
+| `violated` · 1 | At least one baseline, target or build comparison failed | Inspect `examples` in ascending mask order |
+| `inconclusive` · 2 | Incomplete or incompatible evidence, unstable references, malformed targets or invalid control | Check `reason` and, when available, `at_mask` before rerunning |
+
+Use `@rc.check_expected(suite, spec)` for typed MoonBit data, or `@rc.expect_json(evidence, targets)` for JSON strings. The second argument uses schema `recheck/expect-v1`. Supply exactly seven keys. Pin `context` to the environment, match `edits`, `fields`, `samples` and `abs_tol` in the suite, and put exactly one entry per mask in `cases`. Each entry has `mask`, the intended snapshot `input`, exact `states`, and row-major `values`. Labels and numeric limits follow the [input contract](ACCEPTANCE.md). Both documents reject extra keys in this mode, duplicate keys and rounded integer metadata. Each input file must fit in 8 MiB.
+
+The target for mask zero applies to every baseline. Compare each post-edit run to its own target directly. A build-to-build mismatch still fails even when both sides fall inside a wide tolerance around the target. A shared miss requires that the three post-edit outputs agree under the suite's comparison rules and all three miss the target. The summary counts each failed mask once and returns the first 16 examples. The four `*_wrong` flags refer to the independent targets. `outputs_differ` records disagreement with the clean runs.
+
+Checks cover only the measurements provided. The tool cannot establish who wrote a target, whether the target itself was correct or whether observations were collected independently. See the [real MoonBit experiment](integration/moon/README.md) for a reproducible collection procedure.
 
 ## Did the extra edit actually restore the expected output?
 

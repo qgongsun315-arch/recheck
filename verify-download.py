@@ -11,6 +11,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 ALLOWED = {"recheck.mjs", "README.md", "LICENSE", "CORE-NOTICE", "CORE-LICENSE",
+           "examples/price-shared.json", "examples/price-expected.json",
            "examples/price-before.json", "examples/price-after.json", "examples/telemetry.json"}
 
 
@@ -32,6 +33,13 @@ def smoke(directory, version):
     fx = json.loads(call(1, "effects", left))
     check(fx["edits"][1]["stable_target"] == 1 and fx["edits"][2]["unchanged_output"] == 1, "Effects")
     check(json.loads(call(0, "compare", left, right))["recovered"] == [1], "Recovery")
+    spec, shared = "examples/price-expected.json", "examples/price-shared.json"
+    check(json.loads(call(0, shared))["status"] == "match", "Common-mode fixture")
+    outcome = json.loads(call(1, "expect", shared, spec))
+    check(outcome["shared_misses"] == 2 and outcome["outputs_differ"] == 0
+          and [item["mask"] for item in outcome["examples"]] == [1, 3], "Expected prices")
+    check(json.loads(call(0, "expect", right, spec))["status"] == "verified", "Good targets")
+    check(json.loads(call(2, "expect", right, left))["status"] == "inconclusive", "Bad targets")
     profile = json.loads(call(1, "profile", "SS==SS====SS==SS"))
     case = json.loads(call(1, "condition", "SS==SS====SS==SS", "0"))
     check(case["fixed_mask"] == 10 and case["matched_failures"] == 4, "Minimum settings")

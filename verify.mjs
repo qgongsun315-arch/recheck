@@ -15,7 +15,7 @@ check('moon','run','cmd/example','--target','wasm-gc');
 check('moon','build','--target','js');
 for(const file of ['crosscheck.mjs','verify-frontier.mjs','verify-proof.mjs','verify-next.mjs',
   'verify-examples.mjs','verify-cli.mjs','verify-artifacts.mjs','verify-streams.mjs','verify-effects.mjs',
-  'verify-conditions.mjs'])
+  'verify-conditions.mjs','verify-expected.mjs'])
   check(process.execPath,file);
 check(process.platform==='win32'?'python':'python3','-I','integration/cache.py');
 console.log('PASS source acceptance checks');

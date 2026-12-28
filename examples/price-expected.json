@@ -1,0 +1,66 @@
+{
+  "schema": "recheck/expect-v1",
+  "context": "synthetic-price-v1",
+  "edits": [
+    "price",
+    "rebuild",
+    "cap"
+  ],
+  "fields": [
+    "price"
+  ],
+  "samples": 1,
+  "abs_tol": [
+    0
+  ],
+  "cases": [
+    {
+      "mask": 0,
+      "input": "snapshot-0",
+      "states": [],
+      "values": [100]
+    },
+    {
+      "mask": 1,
+      "input": "snapshot-1",
+      "states": [],
+      "values": [200]
+    },
+    {
+      "mask": 2,
+      "input": "snapshot-2",
+      "states": [],
+      "values": [100]
+    },
+    {
+      "mask": 3,
+      "input": "snapshot-3",
+      "states": [],
+      "values": [200]
+    },
+    {
+      "mask": 4,
+      "input": "snapshot-4",
+      "states": [],
+      "values": [100]
+    },
+    {
+      "mask": 5,
+      "input": "snapshot-5",
+      "states": [],
+      "values": [100]
+    },
+    {
+      "mask": 6,
+      "input": "snapshot-6",
+      "states": [],
+      "values": [100]
+    },
+    {
+      "mask": 7,
+      "input": "snapshot-7",
+      "states": [],
+      "values": [100]
+    }
+  ]
+}

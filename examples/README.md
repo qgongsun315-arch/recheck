@@ -1,10 +1,12 @@
-# Four-mask observations
+# Recheck examples
 
-The [three-edit price case](price-before.json) and its [corrected run](price-after.json) are synthetic examples for the effects command. They are separate from the seven archived datasets.
+The [three-edit price case](price-before.json) and its [corrected run](price-after.json) are synthetic examples for the effects command. The [shared-error case](price-shared.json) keeps every price at 100. The [independent price schedule](price-expected.json) calls for 200 at masks 1 and 3. Compare them with the [expect command](../GUIDE.md#expect). The [telemetry example](telemetry.json) also uses synthetic values.
+
+## Seven archived four-mask observations
 
 The seven archived four-mask datasets are listed below. A separate [synthetic two-mask telemetry sample](telemetry.json) demonstrates [per-channel localization](../GUIDE.md). It contains no hardware observations and is excluded from the archived observation count.
 
-Each JSON file is a sanitized local run with four rows (no edit, A, B, AB). Every row has its own baseline, incremental run and two clean runs. These are observations of controlled edits, not claims of upstream defects. The 112 original observations include no trials on real hardware.
+Each file in this table records a sanitized local run with four rows (no edit, A, B, AB). Every row has its own baseline, incremental run and two clean runs. The 112 observations cover controlled edits. They establish neither upstream defects nor physical robot trials.
 
 | Files | A / B | Expected behavior |
 |---|---|---|

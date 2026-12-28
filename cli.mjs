@@ -1,16 +1,17 @@
 #!/usr/bin/env node
 // Inspect only. No child process, path lookup inside the evidence, or network.
-import { readFileSync, statSync } from 'node:fs';
+import { closeSync, constants, fstatSync, lstatSync, openSync, readSync } from 'node:fs';
 import { checkFiles } from './artifacts.mjs';
 import { reviewStream, compareStreams } from './streams.mjs';
-import { review, budget_plan, compare_runs, gaps_json, recommend_json, locate_json, effects_json, profile_json, condition_json } from './_build/js/debug/build/recheck.js';
+import { review, budget_plan, compare_runs, gaps_json, recommend_json, locate_json, effects_json, profile_json, condition_json, expect_json } from './_build/js/debug/build/recheck.js';
 const args = process.argv.slice(2);
-const VERSION = '0.6.0';
+const VERSION = '0.7.0';
 const usage = [
   'node cli.mjs demo',
   'node cli.mjs --version',
   'node cli.mjs [explain] FILE',
   'node cli.mjs compare BEFORE AFTER',
+  'node cli.mjs expect SUITE TARGETS',
   'node cli.mjs effects FILE',
   'node cli.mjs profile CELLS',
   'node cli.mjs profile --file CELLS.txt',
@@ -51,6 +52,20 @@ function demo() {
   console.log('A+C   apply price cap    incremental 100    clean 100    unchanged-output');
   console.log('After repair: '+repair.status+' mask 1 across '+repair.compared+' cases.');
   console.log('只改价格时仍显示旧值。重编调用方后价格更新，设定价格上限则只是改变了预期。');
+  // The target schedule is fixed independently of the observations below.
+  const schedule=[100,200,100,200,100,100,100,100];
+  const spec={schema:'recheck/expect-v1',context:'synthetic-price-v1',
+    edits:['price','rebuild','cap'],fields:['price'],samples:1,abs_tol:[0],
+    cases:schedule.map((v,mask)=>({mask,input:'snapshot-'+mask,states:[],values:[v]}))};
+  for(const row of data.cases) {
+    for(const key of ['incremental','clean_a','clean_b'])row[key].values=[100];
+  }
+  const shared=JSON.parse(expect_json(JSON.stringify(data),JSON.stringify(spec)));
+  if (shared.status!=='violated'||shared.outputs_differ!==0||shared.shared_misses!==2) {
+    throw Error('Unexpected shared-error result.');
+  }
+  console.log('All outputs agree, yet '+shared.shared_misses+' cases miss the required price (A and A+B).');
+  console.log('如果三个版本都报 100，用独立价目表仍可发现两处错价。');
 }
 function write(value, status) {
   console.log(JSON.stringify(value, null, 2));
@@ -74,9 +89,27 @@ function batch(raw, limit) {
     result.status === 'match' ? 0 : result.status === 'mismatch' ? 1 : 2);
 }
 function read(file) {
-  const st=statSync(file);
-  if(!st.isFile()||st.size>8*1024*1024) throw Error('Expected a file up to 8 MiB.');
-  return new TextDecoder('utf-8',{fatal:true}).decode(readFileSync(file));
+  // A path or OS diagnostic must not be copied into a shared result.
+  // Read exactly the size we checked, and verify the same snapshot afterwards.
+  try {
+    const info = lstatSync(file,{bigint:true});
+    const stable = st => st.isFile() && ['dev','ino','size','mtimeNs','ctimeNs'].every(k=>info[k]===st[k]);
+    if(!info.isFile() || info.size>8388608n) throw Error();
+    const fd=openSync(file,constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW);
+    try {
+      if(!stable(fstatSync(fd,{bigint:true}))) throw Error();
+      const buf=Buffer.alloc(Number(info.size));
+      for(let pos=0;pos<buf.length;) {
+        const count=readSync(fd,buf,pos,buf.length-pos,null);
+        if(count===0) throw Error();
+        pos+=count;
+      }
+      if(!stable(fstatSync(fd,{bigint:true})) || !stable(lstatSync(file,{bigint:true}))) throw Error();
+      return new TextDecoder('utf-8',{fatal:true}).decode(buf);
+    } finally { closeSync(fd); }
+  } catch {
+    throw Error('Expected a stable UTF-8 regular file up to 8 MiB.');
+  }
 }
 function gridInput(tokens) {
   if (tokens.length === 1 && tokens[0] !== '--file') return tokens[0];
@@ -141,6 +174,9 @@ try {
     if (![k,budget].every(Number.isSafeInteger)||k<1||k>16||budget<1||budget>65536)
       throw Error('Use 1..16 edits and 1..65536 observations.');
     console.log(budget_plan(k,budget));
+  } else if (args.length===3 && args[0]==='expect') {
+    const result=JSON.parse(expect_json(read(args[1]),read(args[2])));
+    write(result, result.status==='verified'?0:result.status==='violated'?1:2);
   } else if(args.length===3 && args[0]==='compare'){
     const r=JSON.parse(compare_runs(read(args[1]),read(args[2])));
     console.log(JSON.stringify(r,null,2));

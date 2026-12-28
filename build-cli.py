@@ -85,7 +85,7 @@ def archive_contents():
     content = {"recheck.mjs": bundle(), "README.md": read("CLI.md"), "LICENSE": read("LICENSE"),
                "CORE-LICENSE": (core / "LICENSE").read_text(encoding="utf-8"),
                "CORE-NOTICE": (core / "NOTICE").read_text(encoding="utf-8")}
-    for filename in ("price-before", "price-after", "telemetry"):
+    for filename in ("price-before", "price-after", "price-expected", "price-shared", "telemetry"):
         k = f"examples/{filename}.json"
         content[k] = read(k)
     return {n: text.encode("utf-8") for n, text in content.items()}
@@ -106,7 +106,10 @@ def verify(dest, version):
     report = json.loads(run(node + ["condition", "--file", "settings.txt", "0"], single, 1))
     require(report["matched_failures"] == 16384, "Large profile through file")
     before, after = "examples/price-before.json", "examples/price-after.json"
+    spec, shared = "examples/price-expected.json", "examples/price-shared.json"
     for code, args in [(1, ["effects", before]), (0, ["effects", after]), (1, [before]),
+                       (0, ["expect", after, spec]), (1, ["expect", shared, spec]),
+                       (1, ["expect", before, spec]), (2, ["expect", after, after]),
                        (0, ["compare", before, after]), (1, ["next", before]),
                        (1, ["profile", "SS==SS====SS==SS"]), (1, ["condition", "SS==SS====SS==SS", "0"]),
                        (0, ["plan", "3", "2"]),
